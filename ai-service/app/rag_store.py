@@ -69,6 +69,45 @@ def _make_flat_ip_index(dim: int) -> Any:
 VECTOR_DIM = 512
 _TOKEN_RE = re.compile(r"[\w\u0900-\u097F\u0A00-\u0A7F]+", re.UNICODE)
 
+# Romanized Hindi / Punjabi -> Canonical Clinical English synonym expansion
+_ROMANIZED_CLINICAL_MAP: list[tuple[re.Pattern[str], str, str]] = [
+    (re.compile(r"\b(?:tez\s+bukh?aar|tez\s+bukhar|high\s+bukhar)\b", re.I), "high fever temperature chills", "high fever"),
+    (re.compile(r"\b(?:bukh?aar|bukhar|taap|tap)\b", re.I), "fever temperature viral fever", "fever"),
+    (re.compile(r"\b(?:thandi|thand\s+lag|kampkampi|kambni|kaanp)\b", re.I), "chills rigors shivering", "chills"),
+    (re.compile(r"\b(?:khaansi|khansi|khangan|khangh)\b", re.I), "cough respiratory", "cough"),
+    (re.compile(r"\b(?:zukam|zukaam|sardi|naak\s+behna)\b", re.I), "cold runny nose coryza", "common cold"),
+    (re.compile(r"\b(?:gala\s+kharab|gale\s+me\s+dard|gale\s+vich\s+dard|gal\s+kharab)\b", re.I), "sore throat", "sore throat"),
+    (re.compile(r"\b(?:sir\s+dard|sar\s+dard|sardard)\b", re.I), "headache", "headache"),
+    (re.compile(r"\b(?:badan\s+dard|jism\s+dard|pinday\s+dard|hath\s+pair\s+dard)\b", re.I), "body ache myalgia", "body ache"),
+    (re.compile(r"\b(?:pet\s+dard|pet\s+me\s+dard|dhid\s+dard|dhidd\s+vich\s+dard)\b", re.I), "abdominal pain stomach pain", "abdominal pain"),
+    (re.compile(r"\b(?:ulti|ultiyan|qay|vomiting)\b", re.I), "vomiting nausea", "vomiting"),
+    (re.compile(r"\b(?:dast|julab|loose\s+motion)\b", re.I), "diarrhea loose motions dehydration", "diarrhea"),
+    (re.compile(r"\b(?:chakkar|chakar|ghabrahat)\b", re.I), "dizziness vertigo dehydration", "dizziness"),
+    (re.compile(r"\b(?:kamzori|kamjori|thakan|susti)\b", re.I), "fatigue weakness lethargy anemia hydration", "weakness"),
+    (re.compile(r"\b(?:saans|saah|dum\s+ghut)\b", re.I), "shortness of breath dyspnea breathing", "breathing difficulty"),
+    (re.compile(r"\b(?:seene|sine|chhati|chhaati)\b", re.I), "chest cardiac", "chest symptom"),
+    (re.compile(r"\b(?:peshab|pishab|moot)\b", re.I), "urination uti urinary", "urinary symptom"),
+    (re.compile(r"\b(?:jalan|sujan|khujli|daane|dane)\b", re.I), "burning itching rash", "rash/burning"),
+    (re.compile(r"\b(?:khoon|khun|lahu)\b", re.I), "bleeding hemorrhage", "bleeding"),
+    (re.compile(r"\b(?:behosh|behoshi|behoshi|daura)\b", re.I), "unconscious fainted seizure", "unconsciousness/seizure"),
+    (re.compile(r"\b(?:sugar|shugar|madhumeh)\b", re.I), "diabetes blood sugar", "blood sugar"),
+    (re.compile(r"\b(?:bp|blood\s+pressure)\b", re.I), "blood pressure hypertension", "blood pressure"),
+]
+
+
+def normalize_clinical_query(query: str) -> tuple[str, list[str]]:
+    """Expand Romanized Hindi/Punjabi terms to clinical English for accurate RAG retrieval."""
+    raw = (query or "").strip()
+    expansions: list[str] = []
+    symptoms: list[str] = []
+    for pattern, eng_terms, symptom_label in _ROMANIZED_CLINICAL_MAP:
+        if pattern.search(raw):
+            expansions.append(eng_terms)
+            if symptom_label not in symptoms:
+                symptoms.append(symptom_label)
+    expanded = f"{raw} {' '.join(expansions)}".strip() if expansions else raw
+    return expanded, symptoms
+
 
 def _tokenize(text: str) -> list[str]:
     return [t.lower() for t in _TOKEN_RE.findall(text or "") if len(t) >= 2]
@@ -107,6 +146,8 @@ class KBDocument:
     escalation_criteria: str
     multilingual_notes: dict[str, str]
     search_text: str
+    age_group: str = "all"
+    sex_specific: str = "all"
 
 
 class HybridClinicalRetriever:
@@ -202,37 +243,66 @@ class HybridClinicalRetriever:
         *,
         k: int = 4,
         use_cloud_embeddings: bool = False,
+        patient_age: int | None = None,
+        patient_gender: str | None = None,
+        include_pediatric: bool = False,
+        include_obstetric: bool = False,
+        min_score: float = 0.14,
     ) -> list[tuple[KBDocument, float]]:
         if not self.docs:
             return []
 
-        q_tokens = _tokenize(query)
+        normalized_query, _ = normalize_clinical_query(query)
+        q_tokens = _tokenize(normalized_query)
         bm25_raw = self._bm25.get_scores(q_tokens) if q_tokens else np.zeros(len(self.docs))
         bm25_max = float(np.max(bm25_raw)) if len(bm25_raw) > 0 else 0.0
         bm25_norm = (bm25_raw / bm25_max) if bm25_max > 0 else np.zeros(len(self.docs))
 
-        q_vec = self._embed_query(query)
+        q_vec = self._embed_query(normalized_query)
         faiss_scores, faiss_indices = self._faiss_index.search(q_vec, len(self.docs))
         dense_map: dict[int, float] = {}
         for idx, sc in zip(faiss_indices[0], faiss_scores[0]):
             if idx >= 0:
                 dense_map[int(idx)] = max(0.0, float(sc))
 
-        gemini_map = self._maybe_gemini_search(query, k) if use_cloud_embeddings else None
+        gemini_map = self._maybe_gemini_search(normalized_query, k) if use_cloud_embeddings else None
 
-        # Exact keyword boost for crisp clinical/multilingual matching
-        q_lower = (query or "").lower()
+        # Exact keyword boost over normalized clinical query
+        q_lower = normalized_query.lower()
+        is_adult_known = patient_age is not None and patient_age >= 14
+        is_male_known = (patient_gender or "").strip().lower() == "male"
+        self_markers = ("mereko", "mujhe", "mainu", "menu", "i have", "my ", "i am", "i feel")
+        looks_like_adult_self = any(m in q_lower for m in self_markers) and not include_pediatric
+
         results: list[tuple[KBDocument, float]] = []
+        fallback_candidates: list[tuple[KBDocument, float]] = []
+
         for idx, doc in enumerate(self.docs):
+            # Demographic safety filters: do not surface pediatric breastfeeding for adults or pregnancy for males
+            if doc.age_group == "pediatric" and not include_pediatric:
+                if is_adult_known or looks_like_adult_self:
+                    continue
+            if doc.sex_specific == "female" and is_male_known and not include_obstetric:
+                continue
+
             kw_hits = sum(1 for kw in doc.keywords if kw.lower() in q_lower)
             kw_boost = min(0.35, kw_hits * 0.12)
             base_score = 0.50 * float(bm25_norm[idx]) + 0.35 * dense_map.get(idx, 0.0) + kw_boost
             if gemini_map and idx in gemini_map:
                 base_score = 0.65 * base_score + 0.35 * max(0.0, gemini_map[idx])
-            results.append((doc, round(min(base_score, 1.0), 4)))
+            score = round(min(base_score, 1.0), 4)
+            fallback_candidates.append((doc, score))
+            if score >= min_score:
+                results.append((doc, score))
 
-        results.sort(key=lambda pair: pair[1], reverse=True)
-        return results[:k]
+        if results:
+            results.sort(key=lambda pair: pair[1], reverse=True)
+            return results[:k]
+
+        # If nothing crossed min_score, return at most top general primary care doc (never irrelevant toxicology/peds)
+        fallback_candidates.sort(key=lambda pair: pair[1], reverse=True)
+        general = [pair for pair in fallback_candidates if pair[0].age_group == "all" and pair[0].category in ("primary_care", "infectious_disease", "pharmacology")]
+        return general[:1] if general else fallback_candidates[:1]
 
 
 @lru_cache(maxsize=1)
@@ -271,6 +341,8 @@ def get_kb_retriever() -> HybridClinicalRetriever:
                 escalation_criteria=item.get("escalation_criteria", ""),
                 multilingual_notes=item.get("multilingual_notes", {}),
                 search_text=search_text,
+                age_group=item.get("age_group", "all"),
+                sex_specific=item.get("sex_specific", "all"),
             )
         )
     return HybridClinicalRetriever(docs)

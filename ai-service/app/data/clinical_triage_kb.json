@@ -56,8 +56,9 @@
     "category": "infectious_disease",
     "urgency_level": "urgent",
     "keywords": [
-      "high fever", "fever", "chills", "rigors", "dengue", "malaria", "typhoid", "sepsis",
-      "body ache", "headache", "platelets", "तेज बुखार", "बुखार", "कंपकंपी", "डेंगू", "मलेरिया",
+      "high fever", "fever", "bukhar", "bukhaar", "tez bukhar", "taap", "chills", "rigors",
+      "thandi", "kampkampi", "dengue", "malaria", "typhoid", "sepsis",
+      "body ache", "badan dard", "headache", "sir dard", "platelets", "तेज बुखार", "बुखार", "कंपकंपी", "डेंगू", "मलेरिया",
       "ਤੇਜ਼ ਬੁਖਾਰ", "ਬੁਖਾਰ", "ਠੰਡ ਲੱਗਣਾ", "ਡੇਂਗੂ", "ਮਲੇਰੀਆ"
     ],
     "red_flags": [
@@ -106,7 +107,8 @@
     "urgency_level": "urgent",
     "keywords": [
       "diarrhea", "vomiting", "loose motions", "dehydration", "stomach pain", "abdominal pain",
-      "ors", "gastroenteritis", "दस्त", "उल्टी", "पेट दर्द", "पानी की कमी",
+      "dast", "ulti", "pet dard", "dhid dard", "ji machlana", "ors", "gastroenteritis",
+      "दस्त", "उल्टी", "पेट दर्द", "पानी की कमी",
       "ਦਸਤ", "ਉਲਟੀਆਂ", "ਪੇਟ ਦਰਦ", "ਪਾਣੀ ਦੀ ਕਮੀ"
     ],
     "red_flags": [
@@ -176,6 +178,7 @@
     "id": "KB-PED-01",
     "title": "Pediatric Danger Signs & Infant Fever",
     "category": "pediatrics",
+    "age_group": "pediatric",
     "urgency_level": "urgent",
     "keywords": [
       "child fever", "baby", "infant", "pediatric", "not feeding", "lethargic", "fast breathing",
@@ -200,6 +203,7 @@
     "id": "KB-OBS-01",
     "title": "Maternal & Pregnancy Red Flags",
     "category": "obstetrics",
+    "sex_specific": "female",
     "urgency_level": "emergency",
     "keywords": [
       "pregnant", "pregnancy", "vaginal bleeding", "severe headache", "swelling", "eclampsia",
@@ -341,8 +345,9 @@
     "category": "primary_care",
     "urgency_level": "routine",
     "keywords": [
-      "cold", "runny nose", "sore throat", "mild fever", "body ache", "cough", "sneezing",
-      "जुकाम", "गले में खराश", "हल्का बुखार", "ਜ਼ੁਕਾਮ", "ਗਲੇ ਵਿੱਚ ਖਰਾਸ਼", "ਹਲਕਾ ਬੁਖਾਰ"
+      "cold", "runny nose", "sore throat", "mild fever", "fever", "bukhar", "bukhaar", "halka bukhar",
+      "viral fever", "zukam", "sardi", "gala kharab", "khansi", "body ache", "badan dard", "cough", "sneezing",
+      "जुकाम", "गले में खराश", "हल्का बुखार", "बुखार", "ਜ਼ੁਕਾਮ", "ਗਲੇ ਵਿੱਚ ਖਰਾਸ਼", "ਹਲਕਾ ਬੁਖਾਰ", "ਬੁਖਾਰ"
     ],
     "red_flags": [
       "Fever >= 102°F, difficulty swallowing saliva, or breathlessness"
@@ -466,6 +471,32 @@
       "en": "Take blood pressure medicines daily without skipping and monitor BP regularly.",
       "hi": "बीपी की दवा नियमित रूप से लें और समय-समय पर जांच कराते रहें।",
       "pa": "ਬੀਪੀ ਦੀ ਦਵਾਈ ਰੋਜ਼ਾਨਾ ਸਮੇਂ ਸਿਰ ਲਓ ਅਤੇ ਨਿਯਮਤ ਜਾਂਚ ਕਰਵਾਉਂਦੇ ਰਹੋ।"
+    }
+  },
+  {
+    "id": "KB-GEN-01",
+    "title": "Generalized Weakness, Fatigue, Anemia & Hydration Assessment",
+    "category": "primary_care",
+    "urgency_level": "routine",
+    "keywords": [
+      "weakness", "fatigue", "tiredness", "lethargy", "low energy", "anemia", "dizziness",
+      "kamzori", "kamjori", "thakan", "susti", "chakkar", "bhookh na lagna",
+      "कमजोरी", "थकान", "चक्कर", "खून की कमी",
+      "ਕਮਜ਼ੋਰੀ", "ਥਕਾਵਟ", "ਚੱਕਰ"
+    ],
+    "red_flags": [
+      "Sudden one-sided weakness, facial droop, or slurred speech (stroke)",
+      "Weakness with fainting, chest pain, severe breathlessness, or black/bloody stools",
+      "Dizziness and sweating in a diabetic patient (possible hypoglycemia < 70 mg/dL)"
+    ],
+    "summary": "Generalized weakness (kamzori/fatigue) is a non-specific symptom commonly linked to dehydration, viral recovery, anemia, poor nutrition/sleep, blood pressure shifts, or blood sugar changes.",
+    "clinical_guidance": "Clarify onset, duration, hydration/oral intake, fever, dizziness, and chronic medications (diabetes/BP). Screen for anemia (pallor, heavy menses), blood glucose abnormalities, or postural hypotension; arrange CBC, random blood sugar, and BP check at PHC/doctor visit if persistent.",
+    "home_care_advice": "Stay hydrated with clean water or ORS if intake has been low, eat balanced iron- and protein-rich meals, avoid standing up suddenly if dizzy, and rest adequately.",
+    "escalation_criteria": "Call 108 immediately if weakness is sudden on one side of the body, or accompanied by fainting, chest pain, or breathing difficulty.",
+    "multilingual_notes": {
+      "en": "Persistent weakness needs checks for hydration, hemoglobin (anemia), blood sugar, and blood pressure.",
+      "hi": "लगातार कमजोरी रहने पर पानी/ORS लें और डॉक्टर से हीमोग्लोबिन, शुगर और बीपी की जांच कराएं।",
+      "pa": "ਲਗਾਤਾਰ ਕਮਜ਼ੋਰੀ ਰਹਿਣ 'ਤੇ ਪਾਣੀ/ORS ਲਓ ਅਤੇ ਡਾਕਟਰ ਤੋਂ ਹੀਮੋਗਲੋਬਿਨ, ਸ਼ੂਗਰ ਅਤੇ ਬੀਪੀ ਦੀ ਜਾਂਚ ਕਰਵਾਓ।"
     }
   }
 ]

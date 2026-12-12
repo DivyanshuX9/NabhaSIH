@@ -84,6 +84,19 @@ class PatientContextUsed(BaseModel):
     recent_consultations_count: int = 0
 
 
+class ClinicalChecksSummary(BaseModel):
+    triage_stage: Literal["clarifying", "concluding"] = "concluding"
+    detected_language_style: str = "en"
+    normalized_symptoms: list[str] = Field(default_factory=list)
+    duration_days: int | None = None
+    reported_vitals: dict[str, Any] = Field(default_factory=dict)
+    vitals_trend: list[str] = Field(default_factory=list)
+    medication_alerts: list[str] = Field(default_factory=list)
+    demographic_filters: list[str] = Field(default_factory=list)
+    checks_performed: list[str] = Field(default_factory=list)
+    follow_up_questions: list[str] = Field(default_factory=list)
+
+
 class TriageResponse(BaseModel):
     response: str
     language: Literal["en", "hi", "pa"]
@@ -93,6 +106,7 @@ class TriageResponse(BaseModel):
     escalation: EscalationInfo
     citations: list[CitationItem] = Field(default_factory=list)
     patient_context_used: PatientContextUsed
+    clinical_checks: ClinicalChecksSummary | None = None
     mode: Literal["groq", "gemini", "local_fallback"]
     trace: TraceSummary
 

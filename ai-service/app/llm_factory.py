@@ -14,6 +14,50 @@ from langchain_core.language_models.chat_models import BaseChatModel
 
 from app.config import ProviderMode, Settings, get_settings
 
+_GROQ_CANDIDATE_MODELS: tuple[str, ...] = (
+    "openai/gpt-oss-120b",
+    "openai/gpt-oss-20b",
+    "qwen/qwen3.8-27b",
+    "llama-3.3-70b-versatile",
+    "llama-3.1-8b-instant",
+)
+_RESOLVED_GROQ_MODEL_CACHE: dict[str, str] = {}
+
+
+def _build_groq_model(
+    cfg: Settings,
+    model_name: str,
+    temperature: float,
+    callbacks: list[BaseCallbackHandler] | None,
+) -> BaseChatModel:
+    from langchain_groq import ChatGroq
+
+    return ChatGroq(
+        api_key=cfg.groq_api_key,
+        model=model_name,
+        temperature=temperature,
+        timeout=cfg.request_timeout_s,
+        max_retries=1,
+        callbacks=callbacks,
+    )
+
+
+def _build_gemini_model(
+    cfg: Settings,
+    temperature: float,
+    callbacks: list[BaseCallbackHandler] | None,
+) -> BaseChatModel:
+    from langchain_google_genai import ChatGoogleGenerativeAI
+
+    return ChatGoogleGenerativeAI(
+        google_api_key=cfg.gemini_api_key,
+        model=cfg.gemini_model,
+        temperature=temperature,
+        timeout=cfg.request_timeout_s,
+        max_retries=1,
+        callbacks=callbacks,
+    )
+
 
 def build_chat_model(
     *,
@@ -30,30 +74,11 @@ def build_chat_model(
     mode = cfg.resolved_mode(mode_override)
 
     if mode == "groq" and cfg.groq_api_key:
-        from langchain_groq import ChatGroq
-
-        model = ChatGroq(
-            api_key=cfg.groq_api_key,
-            model=cfg.groq_model,
-            temperature=temperature,
-            timeout=cfg.request_timeout_s,
-            max_retries=1,
-            callbacks=callbacks,
-        )
-        return model, "groq"
+        cached = _RESOLVED_GROQ_MODEL_CACHE.get(cfg.groq_api_key[:8], cfg.groq_model)
+        return _build_groq_model(cfg, cached, temperature, callbacks), "groq"
 
     if mode == "gemini" and cfg.gemini_api_key:
-        from langchain_google_genai import ChatGoogleGenerativeAI
-
-        model = ChatGoogleGenerativeAI(
-            google_api_key=cfg.gemini_api_key,
-            model=cfg.gemini_model,
-            temperature=temperature,
-            timeout=cfg.request_timeout_s,
-            max_retries=1,
-            callbacks=callbacks,
-        )
-        return model, "gemini"
+        return _build_gemini_model(cfg, temperature, callbacks), "gemini"
 
     return None, "local_fallback"
 
@@ -62,6 +87,33 @@ def invoke_with_callbacks(
     model: BaseChatModel,
     messages: Any,
     callbacks: list[BaseCallbackHandler] | None = None,
+    *,
+    temperature: float = 0.2,
+    settings: Settings | None = None,
 ) -> Any:
     config = {"callbacks": callbacks} if callbacks else {}
-    return model.invoke(messages, config=config)
+    try:
+        return model.invoke(messages, config=config)
+    except Exception as primary_exc:
+        cfg = settings or get_settings()
+        # If the configured Groq model returned NotFound/unavailable, cascade candidate models
+        if cfg.groq_api_key and type(primary_exc).__name__ in ("NotFoundError", "BadRequestError"):
+            current_name = getattr(model, "model_name", None) or getattr(model, "model", "")
+            for candidate in _GROQ_CANDIDATE_MODELS:
+                if candidate == current_name:
+                    continue
+                try:
+                    alt = _build_groq_model(cfg, candidate, temperature, callbacks)
+                    res = alt.invoke(messages, config=config)
+                    _RESOLVED_GROQ_MODEL_CACHE[cfg.groq_api_key[:8]] = candidate
+                    return res
+                except Exception:
+                    continue
+        # Last-resort cloud failover: try Gemini only when cloud mode is active
+        if cfg.resolved_mode() != "local_fallback" and cfg.gemini_api_key and "Google" not in type(model).__name__:
+            try:
+                gem = _build_gemini_model(cfg, temperature, callbacks)
+                return gem.invoke(messages, config=config)
+            except Exception:
+                pass
+        raise primary_exc

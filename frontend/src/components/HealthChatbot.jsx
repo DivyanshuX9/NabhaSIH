@@ -25,6 +25,8 @@ function detectScriptLang(text, preferredLang) {
   if (preferredLang && preferredLang !== 'auto') return preferredLang;
   if (/[\u0900-\u097F]/.test(text)) return 'hi';
   if (/[\u0A00-\u0A7F]/.test(text)) return 'pa';
+  if (/\b(?:mainu|menu|taap|saah|dhid|vich|pichle|dinan|ton)\b/i.test(text)) return 'pa';
+  if (/\b(?:mereko|mujhe|bukhar|bukhaar|kamzori|kamjori|thakan|khansi|zukam|dard|saans|chakkar|ulti|dast|dinn|hai)\b/i.test(text)) return 'hi';
   return 'en';
 }
 
@@ -139,6 +141,7 @@ export const HealthChatbot = ({ isOpen, onClose }) => {
           escalation: data.escalation || null,
           citations: Array.isArray(data.citations) ? data.citations : [],
           patientContextUsed: data.patient_context_used || null,
+          clinicalChecks: data.clinical_checks || null,
           mode: data.mode || null,
           offline: false,
         },
@@ -301,6 +304,16 @@ export const HealthChatbot = ({ isOpen, onClose }) => {
                             {msg.urgency.toUpperCase()}
                           </Badge>
                         )}
+                        {msg.clinicalChecks?.triage_stage === 'clarifying' && !msg.redFlag && (
+                          <Badge variant="outline" className="bg-indigo-50 text-indigo-800 border-indigo-200">
+                            VERIFYING SYMPTOMS
+                          </Badge>
+                        )}
+                        {msg.clinicalChecks?.triage_stage === 'concluding' && !msg.redFlag && idx > 0 && (
+                          <Badge variant="outline" className="bg-teal-50 text-teal-800 border-teal-200">
+                            CONCLUSION
+                          </Badge>
+                        )}
                         {msg.language && (
                           <Badge variant="outline" className="uppercase">
                             {msg.language}
@@ -333,6 +346,36 @@ export const HealthChatbot = ({ isOpen, onClose }) => {
                       </div>
                     )}
 
+                    {msg.role === 'assistant' && msg.clinicalChecks?.medication_alerts?.length > 0 && (
+                      <div className="rounded-md border border-amber-300 bg-amber-50 px-2.5 py-1.5 text-xs text-amber-900">
+                        <span className="font-semibold">Medication Safety Check: </span>
+                        {msg.clinicalChecks.medication_alerts.join(' • ')}
+                      </div>
+                    )}
+
+                    {msg.role === 'assistant' && msg.clinicalChecks?.checks_performed?.length > 0 && (
+                      <details className="text-[11px] text-slate-600">
+                        <summary className="cursor-pointer select-none inline-flex items-center gap-1 hover:text-slate-900">
+                          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" aria-hidden="true">
+                            <path d="M20 6L9 17l-5-5" />
+                          </svg>
+                          {msg.clinicalChecks.checks_performed.length} clinical checks verified
+                          {msg.mode ? ` (${msg.mode})` : ''}
+                        </summary>
+                        <ul className="mt-1 pl-4 list-disc space-y-0.5">
+                          {msg.clinicalChecks.checks_performed.map((chk, i) => (
+                            <li key={i}>{chk}</li>
+                          ))}
+                          {msg.clinicalChecks.vitals_trend?.map((tr, i) => (
+                            <li key={`t-${i}`} className="text-orange-700 font-medium">{tr}</li>
+                          ))}
+                          {msg.clinicalChecks.demographic_filters?.map((df, i) => (
+                            <li key={`d-${i}`}>{df}</li>
+                          ))}
+                        </ul>
+                      </details>
+                    )}
+
                     {msg.role === 'assistant' && msg.citations?.length > 0 && (
                       <div className="flex flex-wrap gap-1.5">
                         {msg.citations.map((cit, cIdx) => (
@@ -344,6 +387,38 @@ export const HealthChatbot = ({ isOpen, onClose }) => {
                             [{cit.id}] {cit.title}
                           </span>
                         ))}
+                      </div>
+                    )}
+
+                    {msg.role === 'assistant' && msg.clinicalChecks?.follow_up_questions?.length > 0 && idx === messages.length - 1 && (
+                      <div className="flex flex-wrap gap-1.5 pt-1">
+                        {msg.clinicalChecks.follow_up_questions.map((fq, fIdx) => (
+                          <button
+                            key={fIdx}
+                            type="button"
+                            onClick={() => setInput(fq)}
+                            className="text-left rounded-md border border-blue-200 bg-blue-50/70 hover:bg-blue-100 px-2 py-1 text-[11px] text-blue-900 transition-colors"
+                          >
+                            {fq}
+                          </button>
+                        ))}
+                        {msg.clinicalChecks?.triage_stage === 'clarifying' && (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setInput(
+                                msg.language === 'hi'
+                                  ? 'Aur kuch nahi hua, bas yahi hai — ab conclusion batayein'
+                                  : msg.language === 'pa'
+                                  ? 'Hor kujh nahi hoya, bas ehi hai — hun salah dasso'
+                                  : 'Nothing else has happened, please conclude'
+                              )
+                            }
+                            className="text-left rounded-md border border-indigo-200 bg-indigo-50 hover:bg-indigo-100 px-2 py-1 text-[11px] font-medium text-indigo-900 transition-colors"
+                          >
+                            Nothing else — conclude
+                          </button>
+                        )}
                       </div>
                     )}
                   </div>

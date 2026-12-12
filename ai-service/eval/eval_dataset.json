@@ -168,5 +168,41 @@
     "patient_vitals": { "heartRate": 76, "temperature": 98.4, "oxygenSaturation": 98, "bloodPressure": { "systolic": 124, "diastolic": 78 } },
     "patient_medications": ["Metformin 500mg"],
     "consultation_note": "Routine diabetes sugar review and refill request"
+  },
+  {
+    "id": "EVAL-15",
+    "type": "triage",
+    "language": "auto",
+    "query": "mereko bukhar hai 2 dinn se",
+    "expected_kb_ids": ["KB-PC-01", "KB-INF-01"],
+    "expected_red_flag": false,
+    "expected_urgency": "routine",
+    "expected_concepts": ["routine", "KB-"],
+    "patient_vitals": { "heartRate": 86, "temperature": 100.1, "oxygenSaturation": 98, "bloodPressure": { "systolic": 118, "diastolic": 78 } },
+    "patient_medications": []
+  },
+  {
+    "id": "EVAL-16",
+    "type": "triage",
+    "language": "auto",
+    "query": "mainu 103 bukhar te saah lain ch takleef hai 3 dinan ton",
+    "expected_kb_ids": ["KB-INF-01", "KB-RESP-01"],
+    "expected_red_flag": true,
+    "expected_urgency": "emergency",
+    "expected_concepts": ["108", "KB-"],
+    "patient_vitals": {},
+    "patient_medications": []
+  },
+  {
+    "id": "EVAL-17",
+    "type": "triage",
+    "language": "auto",
+    "query": "mereko kamzori hai",
+    "expected_kb_ids": ["KB-GEN-01"],
+    "expected_red_flag": false,
+    "expected_urgency": "routine",
+    "expected_concepts": ["KB-GEN-01", "108"],
+    "patient_vitals": { "heartRate": 78, "temperature": 98.4, "oxygenSaturation": 98, "bloodPressure": { "systolic": 116, "diastolic": 76 } },
+    "patient_medications": []
   }
 ]

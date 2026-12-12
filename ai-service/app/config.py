@@ -116,7 +116,7 @@ def get_settings() -> Settings:
         ).strip(),
         ai_provider=provider,
         groq_api_key=groq_key,
-        groq_model=os.environ.get("GROQ_MODEL", "llama-3.3-70b-versatile").strip(),
+        groq_model=os.environ.get("GROQ_MODEL", "openai/gpt-oss-120b").strip(),
         gemini_api_key=gemini_key,
         gemini_model=os.environ.get("GEMINI_MODEL", "gemini-2.0-flash").strip(),
         gemini_embedding_model=os.environ.get(
