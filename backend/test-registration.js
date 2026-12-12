@@ -1,6 +1,6 @@
 const axios = require('axios');
 
-const API_BASE_URL = 'https://nabhasih-1.onrender.com/api';
+const API_BASE_URL = process.env.API_URL || 'http://127.0.0.1:5000/api';
 
 async function testRegistration() {
   console.log('Testing registration endpoint...');

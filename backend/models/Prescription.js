@@ -6,19 +6,27 @@ const medicineSchema = new mongoose.Schema({
     required: true
   },
   dosage: {
-    type: String,
+    type: String
   },
   frequency: {
-    type: String,
+    type: String
   },
   duration: {
-    type: String,
+    type: String
   },
   quantity: {
     type: Number,
     default: 1
   },
-  instructions: String
+  instructions: String,
+  unitPrice: {
+    type: Number,
+    default: null
+  },
+  availability: String,
+  pharmacyName: String,
+  pharmacyId: String,
+  substitutes: [mongoose.Schema.Types.Mixed]
 });
 
 const prescriptionSchema = new mongoose.Schema({
@@ -27,15 +35,24 @@ const prescriptionSchema = new mongoose.Schema({
     ref: 'User',
     required: true
   },
+  source: {
+    type: String,
+    enum: ['consultation', 'ocr_upload'],
+    default: 'consultation'
+  },
   doctor: {
     type: mongoose.Schema.Types.ObjectId,
     ref: 'User',
-    required: true
+    required: function () {
+      return this.source !== 'ocr_upload';
+    }
   },
   appointment: {
     type: mongoose.Schema.Types.ObjectId,
     ref: 'Appointment',
-    required: true
+    required: function () {
+      return this.source !== 'ocr_upload';
+    }
   },
   medicines: [medicineSchema],
   diagnosis: {
@@ -47,7 +64,10 @@ const prescriptionSchema = new mongoose.Schema({
     type: String,
     enum: ['active', 'completed', 'cancelled'],
     default: 'active'
-  }
+  },
+  imageUrl: String,
+  extractedText: String,
+  matchedMedicines: [mongoose.Schema.Types.Mixed]
 }, {
   timestamps: true
 });

@@ -1,5 +1,6 @@
 const mongoose = require('mongoose');
 const User = require('./models/User');
+const { getMongoUri } = require('./config/env');
 require('dotenv').config();
 
 const doctors = [
@@ -230,7 +231,7 @@ const doctors = [
 
 async function seedDoctors() {
   try {
-    await mongoose.connect(process.env.MONGODB_URI);
+    await mongoose.connect(getMongoUri());
     console.log('Connected to MongoDB');
     
     await User.deleteMany({ role: 'doctor' });

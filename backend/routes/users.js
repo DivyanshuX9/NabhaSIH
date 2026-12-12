@@ -1,4 +1,5 @@
 const express = require('express');
+const mongoose = require('mongoose');
 const User = require('../models/User');
 const { auth, authorize } = require('../middleware/auth');
 
@@ -61,12 +62,65 @@ router.get('/', [auth, authorize('admin')], async (req, res) => {
   }
 });
 
-// Verify user (admin only)
+// Admin dashboard summary & users list
+router.get('/admin/dashboard', [auth, authorize('admin')], async (req, res) => {
+  try {
+    const users = await User.find({})
+      .select('-password')
+      .sort({ createdAt: -1 })
+      .lean();
+
+    const stats = {
+      total: users.length,
+      patients: users.filter((u) => u.role === 'patient').length,
+      doctors: users.filter((u) => u.role === 'doctor').length,
+      pharmacists: users.filter((u) => u.role === 'pharmacist').length,
+      verified: users.filter((u) => Boolean(u.isVerified)).length,
+      unverified: users.filter((u) => !u.isVerified).length
+    };
+
+    return res.json({ users, stats });
+  } catch (error) {
+    console.error('Admin dashboard error:', error);
+    return res.status(500).json({ message: 'Server error' });
+  }
+});
+
+// Delete user (admin only, non-self)
+router.delete('/admin/:id', [auth, authorize('admin')], async (req, res) => {
+  try {
+    if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
+      return res.status(400).json({ success: false, message: 'Invalid user ID' });
+    }
+
+    if (String(req.params.id) === String(req.user._id)) {
+      return res.status(400).json({ success: false, message: 'Cannot delete your own admin account' });
+    }
+
+    const deleted = await User.findByIdAndDelete(req.params.id);
+    if (!deleted) {
+      return res.status(404).json({ success: false, message: 'User not found' });
+    }
+
+    return res.json({ success: true, message: 'User deleted successfully' });
+  } catch (error) {
+    console.error('Delete user error:', error);
+    return res.status(500).json({ success: false, message: 'Server error' });
+  }
+});
+
+// Verify or unverify user (admin only)
 router.patch('/:id/verify', [auth, authorize('admin')], async (req, res) => {
   try {
+    if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
+      return res.status(400).json({ message: 'Invalid user ID' });
+    }
+
+    const isVerified = typeof req.body?.isVerified === 'boolean' ? req.body.isVerified : true;
+
     const user = await User.findByIdAndUpdate(
       req.params.id,
-      { isVerified: true },
+      { isVerified },
       { new: true }
     ).select('-password');
 
@@ -74,7 +128,10 @@ router.patch('/:id/verify', [auth, authorize('admin')], async (req, res) => {
       return res.status(404).json({ message: 'User not found' });
     }
 
-    res.json({ message: 'User verified successfully', user });
+    res.json({
+      message: isVerified ? 'User verified successfully' : 'User verification revoked',
+      user
+    });
   } catch (error) {
     console.error('Verify user error:', error);
     res.status(500).json({ message: 'Server error' });

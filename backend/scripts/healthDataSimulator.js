@@ -2,8 +2,14 @@ const axios = require('axios');
 const fs = require('fs');
 const path = require('path');
 
+const DEFAULT_API_BASE_URL = (
+  process.env.API_URL
+    ? process.env.API_URL.replace(/\/api\/?$/, '')
+    : 'http://127.0.0.1:5000'
+);
+
 class HealthDataSimulator {
-  constructor(baseUrl = 'https://nabhasih-1.onrender.com', intervalMinutes = 1) {
+  constructor(baseUrl = DEFAULT_API_BASE_URL, intervalMinutes = 1) {
     this.baseUrl = baseUrl;
     this.interval = intervalMinutes * 60 * 1000; // Convert to milliseconds
     this.dataIndex = 0;

@@ -1,5 +1,6 @@
 const mongoose = require('mongoose');
 const Pharmacy = require('../models/Pharmacy');
+const { getMongoUri } = require('../config/env');
 require('dotenv').config();
 
 const pharmacies = [
@@ -62,7 +63,7 @@ const pharmacies = [
 
 async function seedPharmacies() {
   try {
-    await mongoose.connect(process.env.MONGODB_URI);
+    await mongoose.connect(getMongoUri());
     console.log('Connected to MongoDB');
     
     await Pharmacy.deleteMany({});

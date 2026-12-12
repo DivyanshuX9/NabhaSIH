@@ -7,6 +7,8 @@ const socketIo = require('socket.io');
 
 dotenv.config();
 
+const { getMongoUri } = require('./config/env');
+
 // Import routes
 const authRoutes = require('./routes/auth');
 const userRoutes = require('./routes/users');
@@ -20,23 +22,27 @@ const stockRoutes = require('./routes/stock');
 const videoCallRoutes = require('./routes/videoCalls');
 const consultationRoutes = require('./routes/consultations');
 const onlinePrescriptionRoutes = require('./routes/onlinePrescriptions');
+const aiRoutes = require('./routes/ai');
 const handleOrderEvents = require('./socket/orderEvents');
 
 const app = express();
 const server = http.createServer(app);
 const ALLOWED_ORIGINS = process.env.FRONTEND_URL
   ? process.env.FRONTEND_URL.split(',').map((o) => o.trim()).filter(Boolean)
-  : ['http://localhost:3000'];
+  : ['http://localhost:5173', 'http://localhost:3000'];
+
+const corsOrigin = process.env.NODE_ENV === 'production' ? ALLOWED_ORIGINS : '*';
 
 const io = socketIo(server, {
   cors: {
-    origin: "*",
-    methods: ["GET", "POST"]
+    origin: corsOrigin,
+    methods: ['GET', 'POST']
   }
 });
 const PORT = Number(process.env.PORT) || 5000;
 
-// Make io available to routes
+// Make io available via both req.app.get('io') and req.io
+app.set('io', io);
 app.use((req, res, next) => {
   req.io = io;
   next();
@@ -44,7 +50,7 @@ app.use((req, res, next) => {
 
 // Middleware
 app.use(cors({
-  origin: "*",
+  origin: corsOrigin,
   methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
   allowedHeaders: ['Content-Type', 'Authorization', 'X-Requested-With'],
   credentials: false
@@ -55,10 +61,9 @@ app.options('*', cors());
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
-// MongoDB connection
-mongoose.connect(process.env.MONGODB_URI)
-.then(() => console.log('MongoDB connected'))
-.catch(err => console.log('MongoDB connection error:', err));
+function connectDatabase(uri = getMongoUri()) {
+  return mongoose.connect(uri);
+}
 
 // Socket.io connection handling
 io.on('connection', (socket) => {
@@ -121,6 +126,7 @@ handleOrderEvents(io);
   app.use('/api/video-calls', videoCallRoutes);
   app.use('/api/consultations', consultationRoutes);
   app.use('/api/online-prescriptions', onlinePrescriptionRoutes);
+  app.use('/api/ai', aiRoutes);
 
   // Health check route
   app.get('/api/health', (req, res) => {
@@ -167,7 +173,15 @@ server.on('error', (error) => {
   process.exit(1);
 });
 
-server.listen(PORT, () => {
-  console.log(`Server running on port ${PORT}`);
-  console.log('Socket.io enabled for real-time notifications');
-});
+if (require.main === module) {
+  connectDatabase()
+    .then(() => console.log('MongoDB connected'))
+    .catch((err) => console.log('MongoDB connection error:', err));
+
+  server.listen(PORT, () => {
+    console.log(`Server running on port ${PORT}`);
+    console.log('Socket.io enabled for real-time notifications');
+  });
+}
+
+module.exports = { app, server, io, connectDatabase };

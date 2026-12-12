@@ -12,7 +12,7 @@
     "seed:pharmacies": "node scripts/seedPharmacies.js",
     "simulate": "node scripts/healthDataSimulator.js",
     "simulate:fast": "node scripts/healthDataSimulator.js --fast",
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "test": "node --test tests/*.test.js"
   },
   "dependencies": {
     "@google-cloud/vision": "^5.3.3",

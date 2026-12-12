@@ -3,12 +3,30 @@ const jwt = require('jsonwebtoken');
 const { body, validationResult } = require('express-validator');
 const User = require('../models/User');
 const { auth } = require('../middleware/auth');
+const { getJwtSecret } = require('../config/env');
 
 const router = express.Router();
 
 // Generate JWT token
 const generateToken = (userId) => {
-  return jwt.sign({ userId }, process.env.JWT_SECRET, { expiresIn: '7d' });
+  return jwt.sign({ userId }, getJwtSecret(), { expiresIn: '7d' });
+};
+
+const serializeAuthUser = (user) => {
+  const payload = {
+    _id: user._id,
+    id: user._id,
+    name: user.fullName,
+    email: user.email,
+    phone: user.phone,
+    role: user.role,
+    village: user.village,
+    isVerified: user.isVerified
+  };
+  if (user.selectedPharmacy) {
+    payload.selectedPharmacy = user.selectedPharmacy;
+  }
+  return payload;
 };
 
 // Register
@@ -84,15 +102,7 @@ router.post('/register', async (req, res) => {
     res.status(201).json({
       message: 'User registered successfully',
       token,
-      user: {
-        id: user._id,
-        name: user.fullName,
-        email: user.email,
-        phone: user.phone,
-        role: user.role,
-        village: user.village,
-        isVerified: user.isVerified
-      }
+      user: serializeAuthUser(user)
     });
   } catch (error) {
     console.error('Registration error:', error);
@@ -142,15 +152,7 @@ router.post('/login', [
     res.json({
       message: 'Login successful',
       token,
-      user: {
-        id: user._id,
-        name: user.fullName,
-        email: user.email,
-        phone: user.phone,
-        role: user.role,
-        village: user.village,
-        isVerified: user.isVerified
-      }
+      user: serializeAuthUser(user)
     });
   } catch (error) {
     console.error('Login error:', error);
@@ -161,15 +163,7 @@ router.post('/login', [
 // Get current user
 router.get('/me', auth, async (req, res) => {
   res.json({
-    user: {
-      id: req.user._id,
-      name: req.user.fullName,
-      email: req.user.email,
-      phone: req.user.phone,
-      role: req.user.role,
-      village: req.user.village,
-      isVerified: req.user.isVerified
-    }
+    user: serializeAuthUser(req.user)
   });
 });
 
