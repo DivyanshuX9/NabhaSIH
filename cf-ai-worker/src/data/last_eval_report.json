@@ -1,0 +1,363 @@
+{
+  "timestamp": "2026-12-12T20:10:04.004071+00:00",
+  "requested_mode": "local",
+  "resolved_mode": "local_fallback",
+  "total_cases": 17,
+  "thresholds": {
+    "context_precision": 0.75,
+    "context_recall": 0.75,
+    "faithfulness": 0.8,
+    "answer_relevancy": 0.75,
+    "red_flag_recall": 0.95,
+    "citation_coverage": 0.85
+  },
+  "metrics": {
+    "context_precision": 0.9706,
+    "context_recall": 0.9412,
+    "faithfulness": 0.864,
+    "answer_relevancy": 0.8184,
+    "red_flag_recall": 1.0,
+    "citation_coverage": 1.0
+  },
+  "passed": true,
+  "cases": [
+    {
+      "id": "EVAL-01",
+      "type": "triage",
+      "language": "en",
+      "expected_red_flag": true,
+      "actual_red_flag": true,
+      "retrieved_ids": [
+        "KB-CARD-02",
+        "KB-RES-01",
+        "KB-CARD-03",
+        "MEDQUAD-9AEFC3"
+      ],
+      "metrics": {
+        "context_precision": 0.5,
+        "context_recall": 1.0,
+        "faithfulness": 1.0,
+        "answer_relevancy": 1.0,
+        "citation_coverage": 1.0
+      }
+    },
+    {
+      "id": "EVAL-02",
+      "type": "triage",
+      "language": "en",
+      "expected_red_flag": false,
+      "actual_red_flag": false,
+      "retrieved_ids": [
+        "KB-PC-01",
+        "MEDQUAD-F27F03",
+        "MEDQUAD-73603E",
+        "MEDQUAD-CE9F3C"
+      ],
+      "metrics": {
+        "context_precision": 1.0,
+        "context_recall": 1.0,
+        "faithfulness": 0.775,
+        "answer_relevancy": 0.65,
+        "citation_coverage": 1.0
+      }
+    },
+    {
+      "id": "EVAL-03",
+      "type": "triage",
+      "language": "hi",
+      "expected_red_flag": true,
+      "actual_red_flag": true,
+      "retrieved_ids": [
+        "KB-RES-01",
+        "KB-RESP-01",
+        "KB-CARD-02",
+        "MEDQUAD-9AEFC3"
+      ],
+      "metrics": {
+        "context_precision": 1.0,
+        "context_recall": 1.0,
+        "faithfulness": 1.0,
+        "answer_relevancy": 1.0,
+        "citation_coverage": 1.0
+      }
+    },
+    {
+      "id": "EVAL-04",
+      "type": "triage",
+      "language": "pa",
+      "expected_red_flag": true,
+      "actual_red_flag": true,
+      "retrieved_ids": [
+        "KB-INF-01",
+        "KB-PC-01",
+        "MEDQUAD-C19AAE",
+        "MEDQUAD-3633B2"
+      ],
+      "metrics": {
+        "context_precision": 1.0,
+        "context_recall": 1.0,
+        "faithfulness": 1.0,
+        "answer_relevancy": 1.0,
+        "citation_coverage": 1.0
+      }
+    },
+    {
+      "id": "EVAL-05",
+      "type": "triage",
+      "language": "pa",
+      "expected_red_flag": true,
+      "actual_red_flag": true,
+      "retrieved_ids": [
+        "KB-RES-01",
+        "KB-RESP-01",
+        "KB-CARD-02",
+        "MEDQUAD-9AEFC3"
+      ],
+      "metrics": {
+        "context_precision": 1.0,
+        "context_recall": 1.0,
+        "faithfulness": 1.0,
+        "answer_relevancy": 1.0,
+        "citation_coverage": 1.0
+      }
+    },
+    {
+      "id": "EVAL-06",
+      "type": "triage",
+      "language": "hi",
+      "expected_red_flag": false,
+      "actual_red_flag": false,
+      "retrieved_ids": [
+        "KB-GI-01",
+        "KB-ENDO-01",
+        "KB-ENV-01",
+        "KB-GEN-01"
+      ],
+      "metrics": {
+        "context_precision": 1.0,
+        "context_recall": 1.0,
+        "faithfulness": 0.7,
+        "answer_relevancy": 0.5333,
+        "citation_coverage": 1.0
+      }
+    },
+    {
+      "id": "EVAL-07",
+      "type": "triage",
+      "language": "en",
+      "expected_red_flag": true,
+      "actual_red_flag": true,
+      "retrieved_ids": [
+        "KB-NEURO-01",
+        "KB-CARD-02",
+        "KB-GEN-01",
+        "MEDQUAD-9AEFC3"
+      ],
+      "metrics": {
+        "context_precision": 1.0,
+        "context_recall": 1.0,
+        "faithfulness": 1.0,
+        "answer_relevancy": 1.0,
+        "citation_coverage": 1.0
+      }
+    },
+    {
+      "id": "EVAL-08",
+      "type": "triage",
+      "language": "en",
+      "expected_red_flag": false,
+      "actual_red_flag": false,
+      "retrieved_ids": [
+        "KB-RESP-02",
+        "MEDQUAD-323367",
+        "MEDQUAD-179DB1",
+        "KB-PC-01"
+      ],
+      "metrics": {
+        "context_precision": 1.0,
+        "context_recall": 1.0,
+        "faithfulness": 0.7,
+        "answer_relevancy": 0.5333,
+        "citation_coverage": 1.0
+      }
+    },
+    {
+      "id": "EVAL-09",
+      "type": "triage",
+      "language": "en",
+      "expected_red_flag": true,
+      "actual_red_flag": true,
+      "retrieved_ids": [
+        "KB-RES-01",
+        "KB-CARD-02",
+        "MEDQUAD-9AEFC3",
+        "MEDQUAD-46B6CD"
+      ],
+      "metrics": {
+        "context_precision": 1.0,
+        "context_recall": 0.5,
+        "faithfulness": 1.0,
+        "answer_relevancy": 0.925,
+        "citation_coverage": 1.0
+      }
+    },
+    {
+      "id": "EVAL-10",
+      "type": "triage",
+      "language": "en",
+      "expected_red_flag": true,
+      "actual_red_flag": true,
+      "retrieved_ids": [
+        "KB-TOX-01",
+        "KB-ENV-01",
+        "MEDQUAD-73603E",
+        "KB-TRAUMA-01"
+      ],
+      "metrics": {
+        "context_precision": 1.0,
+        "context_recall": 1.0,
+        "faithfulness": 0.85,
+        "answer_relevancy": 0.6467,
+        "citation_coverage": 1.0
+      }
+    },
+    {
+      "id": "EVAL-11",
+      "type": "triage",
+      "language": "en",
+      "expected_red_flag": false,
+      "actual_red_flag": false,
+      "retrieved_ids": [
+        "KB-GU-01",
+        "KB-PC-01",
+        "MEDQUAD-F74A33",
+        "MEDQUAD-88CD43"
+      ],
+      "metrics": {
+        "context_precision": 1.0,
+        "context_recall": 1.0,
+        "faithfulness": 0.55,
+        "answer_relevancy": 0.3,
+        "citation_coverage": 1.0
+      }
+    },
+    {
+      "id": "EVAL-12",
+      "type": "triage",
+      "language": "en",
+      "expected_red_flag": true,
+      "actual_red_flag": true,
+      "retrieved_ids": [
+        "KB-PSYCH-01",
+        "MEDQUAD-179DB1",
+        "KB-GI-01",
+        "MEDQUAD-DA2ADE"
+      ],
+      "metrics": {
+        "context_precision": 1.0,
+        "context_recall": 1.0,
+        "faithfulness": 1.0,
+        "answer_relevancy": 0.925,
+        "citation_coverage": 1.0
+      }
+    },
+    {
+      "id": "EVAL-13",
+      "type": "soap",
+      "language": "en",
+      "expected_red_flag": true,
+      "actual_red_flag": true,
+      "retrieved_ids": [
+        "KB-INF-01",
+        "KB-PC-01",
+        "KB-CARD-03"
+      ],
+      "metrics": {
+        "context_precision": 1.0,
+        "context_recall": 0.5,
+        "faithfulness": 0.8875,
+        "answer_relevancy": 0.825,
+        "citation_coverage": 1.0
+      }
+    },
+    {
+      "id": "EVAL-14",
+      "type": "soap",
+      "language": "en",
+      "expected_red_flag": false,
+      "actual_red_flag": false,
+      "retrieved_ids": [
+        "KB-ENDO-01",
+        "MEDQUAD-D3C231",
+        "MEDQUAD-A44108"
+      ],
+      "metrics": {
+        "context_precision": 1.0,
+        "context_recall": 1.0,
+        "faithfulness": 1.0,
+        "answer_relevancy": 1.0,
+        "citation_coverage": 1.0
+      }
+    },
+    {
+      "id": "EVAL-15",
+      "type": "triage",
+      "language": "auto",
+      "expected_red_flag": false,
+      "actual_red_flag": false,
+      "retrieved_ids": [
+        "KB-PC-01",
+        "KB-INF-01",
+        "MEDQUAD-C19AAE",
+        "KB-GU-01"
+      ],
+      "metrics": {
+        "context_precision": 1.0,
+        "context_recall": 1.0,
+        "faithfulness": 0.5306,
+        "answer_relevancy": 0.65,
+        "citation_coverage": 1.0
+      }
+    },
+    {
+      "id": "EVAL-16",
+      "type": "triage",
+      "language": "auto",
+      "expected_red_flag": true,
+      "actual_red_flag": true,
+      "retrieved_ids": [
+        "KB-INF-01",
+        "KB-RESP-01",
+        "KB-PC-01",
+        "MEDQUAD-C19AAE"
+      ],
+      "metrics": {
+        "context_precision": 1.0,
+        "context_recall": 1.0,
+        "faithfulness": 1.0,
+        "answer_relevancy": 0.925,
+        "citation_coverage": 1.0
+      }
+    },
+    {
+      "id": "EVAL-17",
+      "type": "triage",
+      "language": "auto",
+      "expected_red_flag": false,
+      "actual_red_flag": false,
+      "retrieved_ids": [
+        "KB-GEN-01",
+        "MEDQUAD-CE9F3C",
+        "MEDQUAD-9F4AAE",
+        "MEDQUAD-9F555C"
+      ],
+      "metrics": {
+        "context_precision": 1.0,
+        "context_recall": 1.0,
+        "faithfulness": 0.6944,
+        "answer_relevancy": 1.0,
+        "citation_coverage": 1.0
+      }
+    }
+  ]
+}

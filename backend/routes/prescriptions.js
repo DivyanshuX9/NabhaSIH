@@ -302,10 +302,22 @@ router.post('/extract-text', auth, handleImageUpload, async (req, res) => {
 
     if (extractedText.trim()) {
       try {
+        let stock_items = [];
+        let pharmacies = [];
+        if (mongoose.connection.readyState === 1) {
+          const Stock = require('../models/Stock');
+          const Pharmacy = require('../models/Pharmacy');
+          [stock_items, pharmacies] = await Promise.all([
+            Stock.find({}).lean(),
+            Pharmacy.find({}).select('_id name address phone').lean()
+          ]);
+        }
         const aiResult = await aiClient.extractAndMatchPrescription({
           ocr_text: extractedText,
           patient_id: String(req.user._id),
-          pharmacy_id: req.body?.pharmacyId ? String(req.body.pharmacyId) : null
+          pharmacy_id: req.body?.pharmacyId ? String(req.body.pharmacyId) : null,
+          stock_items,
+          pharmacies
         });
 
         medicines = mapAiMedicines(aiResult.medicines);

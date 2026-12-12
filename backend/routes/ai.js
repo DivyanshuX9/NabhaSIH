@@ -3,6 +3,9 @@ const jwt = require('jsonwebtoken');
 const mongoose = require('mongoose');
 const User = require('../models/User');
 const HealthData = require('../models/HealthData');
+const Prescription = require('../models/Prescription');
+const Consultation = require('../models/Consultation');
+const OnlinePrescription = require('../models/OnlinePrescription');
 const Alert = require('../models/Alert');
 const Appointment = require('../models/Appointment');
 const { auth, authorize } = require('../middleware/auth');
@@ -58,6 +61,26 @@ async function optionalStrictAuth(req, res, next) {
     return next();
   } catch (err) {
     return res.status(401).json({ success: false, message: 'Token is not valid' });
+  }
+}
+
+async function buildPatientContext(patientId) {
+  if (!patientId || !mongoose.Types.ObjectId.isValid(patientId)) return null;
+  if (mongoose.connection.readyState !== 1) return null;
+  try {
+    const patient = await User.findById(patientId).select('firstName lastName age gender village').lean();
+    if (!patient) return null;
+    const [health_data, prescriptions, consultations, online_prescriptions, appointments] = await Promise.all([
+      HealthData.find({ patient: patientId }).sort({ timestamp: -1, createdAt: -1 }).limit(5).lean(),
+      Prescription.find({ patient: patientId }).sort({ createdAt: -1 }).limit(5).lean(),
+      Consultation.find({ patient: patientId }).sort({ createdAt: -1 }).limit(5).lean(),
+      OnlinePrescription.find({ patientId }).sort({ createdAt: -1 }).limit(5).lean(),
+      Appointment.find({ patient: patientId }).sort({ createdAt: -1 }).limit(5).lean()
+    ]);
+    return { patient, health_data, prescriptions, consultations, online_prescriptions, appointments };
+  } catch (err) {
+    console.warn('Could not build patient context:', err.message);
+    return null;
   }
 }
 
@@ -192,11 +215,13 @@ router.post('/triage', optionalStrictAuth, async (req, res) => {
   }
 
   try {
+    const patientContext = await buildPatientContext(boundPatientId);
     const result = await aiClient.triage({
       patient_id: boundPatientId,
       query,
       language: typeof req.body?.language === 'string' ? req.body.language : 'auto',
-      history: Array.isArray(req.body?.history) ? req.body.history : []
+      history: Array.isArray(req.body?.history) ? req.body.history : [],
+      ...(patientContext ? { patient_context: patientContext } : {})
     });
 
     let forwarded = null;
@@ -251,10 +276,12 @@ router.post('/soap-brief', auth, authorize('doctor', 'admin'), async (req, res) 
   }
 
   try {
+    const patientContext = await buildPatientContext(patientId);
     const result = await aiClient.getSoapBrief({
       patient_id: patientId,
       appointment_id: req.body?.appointmentId ? String(req.body.appointmentId).trim() : null,
-      doctor_id: String(req.user._id)
+      doctor_id: String(req.user._id),
+      ...(patientContext ? { patient_context: patientContext } : {})
     });
 
     return res.json({
