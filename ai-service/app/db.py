@@ -156,7 +156,9 @@ def fetch_patient_bundle(
 
         target_appt = None
         if appointment_id and is_valid_object_id(appointment_id):
-            found_appt = db["appointments"].find_one({"_id": to_object_id(appointment_id)})
+            found_appt = db["appointments"].find_one(
+                {"_id": to_object_id(appointment_id), "patient": oid}
+            )
             if found_appt:
                 target_appt = _serialize_doc(found_appt)
 

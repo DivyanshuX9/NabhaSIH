@@ -114,3 +114,21 @@ def test_prescription_structured_output_with_mocked_cloud_llm(
     assert data["medicines"][0]["availability"] == "In Stock"
     assert data["medicines"][0]["pharmacy_name"] == "King Medicos"
     assert data["medicines"][0]["unit_price"] == 4.0
+
+
+def test_prescription_noise_and_bare_strength_returns_empty_medicines(
+    client: TestClient, seeded_ids: dict[str, str]
+) -> None:
+    """BUG-01 regression: garbage punctuation and bare strength must not yield false medicines or substitutes."""
+    resp = client.post(
+        "/prescription/extract-and-match",
+        json={
+            "ocr_text": "--- !!! ??? @@@\nTab 500mg",
+            "patient_id": seeded_ids["patient_id"],
+        },
+    )
+    assert resp.status_code == 200
+    data = resp.json()
+    assert data["medicines"] == []
+    assert data["summary"]["total_extracted"] == 0
+    assert data["summary"]["estimated_total_inr"] == 0.0

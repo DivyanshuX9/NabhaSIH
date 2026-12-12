@@ -199,8 +199,11 @@ def _deterministic_parse_ocr(ocr_text: str) -> list[ExtractedMedicineLLM]:
             if m and m.start() < cut_idx:
                 cut_idx = m.start()
         med_name = re.sub(r"\s+", " ", name_part[:cut_idx]).strip(" ,.-:")
+        norm_check = _normalize_molecule(med_name)
+        if not norm_check or not re.search(r"[a-z]{2,}", norm_check):
+            continue
         if not med_name:
-            med_name = _normalize_molecule(line).title()
+            med_name = norm_check.title()
 
         results.append(
             ExtractedMedicineLLM(
@@ -220,8 +223,10 @@ def _deterministic_parse_ocr(ocr_text: str) -> list[ExtractedMedicineLLM]:
 @tool
 def search_pharmacy_stock(medicine_name: str, pharmacy_id: str = "") -> str:
     """Search live MongoDB Stock records for a medicine name and optional preferred pharmacy ID."""
-    all_stock = fetch_all_stock(None)
     target_norm = _normalize_molecule(medicine_name)
+    if not target_norm or not re.search(r"[a-z]{2,}", target_norm):
+        return json.dumps([], ensure_ascii=False)
+    all_stock = fetch_all_stock(None)
     target_lower = (medicine_name or "").strip().lower()
     pref_pid = (pharmacy_id or "").strip()
 
@@ -271,13 +276,15 @@ def find_pharmacy_details(pharmacy_id: str) -> str:
 def find_generic_substitutes(medicine_name: str, exclude_pharmacy_id: str = "") -> str:
     """Find available generic or therapeutic-class substitutes in live MongoDB Stock."""
     norm = _normalize_molecule(medicine_name)
+    if not norm or len(norm) < 2 or not re.search(r"[a-z]{2,}", norm):
+        return json.dumps([], ensure_ascii=False)
     all_stock = fetch_all_stock(None)
 
     mapped = GENERIC_EQUIVALENCE_MAP.get(norm)
     # Also check prefix/token keys in GENERIC_EQUIVALENCE_MAP (e.g. "dolo 650" -> "dolo")
     if mapped is None:
         for k, val in GENERIC_EQUIVALENCE_MAP.items():
-            if k in norm or norm in k:
+            if len(k) >= 2 and (k in norm or norm in k):
                 mapped = val
                 break
 
@@ -298,12 +305,16 @@ def find_generic_substitutes(medicine_name: str, exclude_pharmacy_id: str = "") 
     options: list[dict[str, Any]] = []
 
     for target_mol, reason in targets:
+        if not target_mol or len(target_mol) < 2:
+            continue
         for row in all_stock:
             status = _classify_stock_status(row)
             if status not in ("In Stock", "Limited Stock"):
                 continue
             db_name = str(row.get("medicineName", "")).strip()
             db_norm = _normalize_molecule(db_name)
+            if not db_norm or len(db_norm) < 2:
+                continue
             pid = str(row.get("pharmacy", "")).strip()
             if exclude_pharmacy_id and pid == exclude_pharmacy_id and db_norm == norm:
                 continue

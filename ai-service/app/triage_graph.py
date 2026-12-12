@@ -32,12 +32,14 @@ from app.rag_store import KBDocument, get_kb_retriever
 _DEVANAGARI_RE = re.compile(r"[\u0900-\u097F]")
 _GURMUKHI_RE = re.compile(r"[\u0A00-\u0A7F]")
 
-# Emergency symptom patterns across EN / HI / PA
+# Emergency symptom patterns across EN / HI / PA (native scripts + Romanized Hinglish/Punjabi)
 _EMERGENCY_SYMPTOM_RULES: list[tuple[str, tuple[str, ...]]] = [
     (
         "Chest pain or cardiac discomfort reported",
         (
             "chest pain", "chest tightness", "heart attack", "angina", "crushing chest",
+            "seene me dard", "seene mein dard", "sine me dard", "sine mein dard",
+            "chhati me dard", "chhati mein dard", "chhati vich dard", "dil da dard", "dil me dard",
             "सीने में दर्द", "दिल का दौरा", "छाती में दर्द",
             "ਛਾਤੀ ਵਿੱਚ ਦਰਦ", "ਦਿਲ ਦਾ ਦਰਦ", "ਛਾਤੀ ਦਰਦ",
         ),
@@ -47,6 +49,8 @@ _EMERGENCY_SYMPTOM_RULES: list[tuple[str, tuple[str, ...]]] = [
         (
             "shortness of breath", "difficulty breathing", "can't breathe", "cannot breathe",
             "breathless", "gasping", "severe wheezing",
+            "saans lene me takleef", "saans lene mein takleef", "saans phoolna", "dum ghutna",
+            "saah lain ch takleef", "saah lain vich takleef", "saah phulna",
             "सांस लेने में तकलीफ", "सांस फूलना", "दम घुट",
             "ਸਾਹ ਲੈਣ ਵਿੱਚ ਤਕਲੀਫ਼", "ਸਾਹ ਫੁੱਲਣਾ", "ਦਮ ਘੁੱਟ",
         ),
@@ -55,7 +59,8 @@ _EMERGENCY_SYMPTOM_RULES: list[tuple[str, tuple[str, ...]]] = [
         "Severe bleeding / hemorrhage reported",
         (
             "severe bleeding", "heavy bleeding", "uncontrolled bleeding", "coughing blood",
-            "vomiting blood", "तेज खून", "खून बहना", "ज्यादा खून",
+            "vomiting blood", "tez khoon", "zyada khoon", "khoon behna", "khoon ki ulti", "khoon di ulti",
+            "तेज खून", "खून बहना", "ज्यादा खून",
             "ਜ਼ਿਆਦਾ ਖੂਨ", "ਖੂਨ ਵਗਣਾ", "ਖੂਨ ਦੀ ਉਲਟੀ",
         ),
     ),
@@ -63,6 +68,7 @@ _EMERGENCY_SYMPTOM_RULES: list[tuple[str, tuple[str, ...]]] = [
         "Loss of consciousness or active seizure reported",
         (
             "unconscious", "unresponsive", "fainted", "seizure", "convulsion", "fits",
+            "behosh", "behoshi", "daura", "mirgi",
             "बेहोश", "बेहोशी", "दौरा", "मिर्गी",
             "ਬੇਹੋਸ਼", "ਬੇਹੋਸ਼ੀ", "ਦੌਰਾ", "ਮਿਰਗੀ",
         ),
@@ -71,6 +77,7 @@ _EMERGENCY_SYMPTOM_RULES: list[tuple[str, tuple[str, ...]]] = [
         "Acute stroke signs reported",
         (
             "stroke", "face drooping", "slurred speech", "one sided weakness", "paralysis",
+            "lakwa", "lakva", "chehra teda", "muh teda",
             "लकवा", "चेहरा टेढ़ा", "बोलने में दिक्कत",
             "ਲਕਵਾ", "ਮੂੰਹ ਟੇਢਾ", "ਬੋਲਣ ਵਿੱਚ ਦਿੱਕਤ",
         ),
@@ -79,6 +86,7 @@ _EMERGENCY_SYMPTOM_RULES: list[tuple[str, tuple[str, ...]]] = [
         "Self-harm or suicidal ideation reported",
         (
             "suicide", "suicidal", "kill myself", "end my life", "self harm", "self-harm",
+            "aatmahatya", "khudkushi", "khud ko nuksan",
             "आत्महत्या", "खुद को नुकसान", "मरना चाहता", "मरना चाहती",
             "ਖੁਦਕੁਸ਼ੀ", "ਆਤਮਹੱਤਿਆ", "ਮਰਨਾ ਚਾਹੁੰਦਾ",
         ),
@@ -87,6 +95,7 @@ _EMERGENCY_SYMPTOM_RULES: list[tuple[str, tuple[str, ...]]] = [
         "Snakebite or acute poisoning reported",
         (
             "snakebite", "snake bite", "pesticide", "poisoning", "swallowed poison",
+            "saamp ne kata", "saamp ka katna", "sapp ne dang", "zeher", "zahar",
             "सांप ने काटा", "सांप का काटना", "जहर पी", "कीटनाशक",
             "ਸੱਪ ਨੇ ਡੰਗ", "ਸੱਪ ਦਾ ਡੰਗ", "ਜ਼ਹਿਰ",
         ),

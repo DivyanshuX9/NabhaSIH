@@ -157,3 +157,25 @@ def test_triage_cloud_provider_mock_and_fallback(
     )
     assert resp2.status_code == 200
     assert resp2.json()["mode"] == "local_fallback"
+
+
+@pytest.mark.parametrize(
+    "romanized_query",
+    [
+        "Mujhe seene mein dard aur saans lene me takleef ho rahi hai",
+        "Mainu chhati vich dard te saah lain ch takleef hai",
+    ],
+)
+def test_triage_romanized_hinglish_punjabi_red_flags(
+    client: TestClient, romanized_query: str
+) -> None:
+    resp = client.post(
+        "/triage",
+        json={"patient_id": None, "query": romanized_query, "language": "auto"},
+    )
+    assert resp.status_code == 200
+    data = resp.json()
+    assert data["red_flag"] is True
+    assert data["urgency"] == "emergency"
+    assert data["escalation"]["required"] is True
+    assert data["escalation"]["emergency_number"] == "108"

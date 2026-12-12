@@ -65,3 +65,21 @@ def test_soap_brief_missing_patient_returns_404(client: TestClient) -> None:
     missing_id = str(ObjectId())
     resp = client.post("/soap-brief", json={"patient_id": missing_id})
     assert resp.status_code == 404
+
+
+def test_soap_brief_ignores_mismatched_patient_appointment_id(
+    client: TestClient, seeded_ids: dict[str, str]
+) -> None:
+    """Cross-patient appointment_id must not leak symptoms into another patient's SOAP brief."""
+    resp = client.post(
+        "/soap-brief",
+        json={
+            "patient_id": seeded_ids["empty_patient_id"],
+            "appointment_id": seeded_ids["appointment_id"],
+        },
+    )
+    assert resp.status_code == 200
+    data = resp.json()
+    assert data["patient"]["name"] == "Jaswinder Singh"
+    assert "No records on file" in data["soap"]["subjective"]
+    assert "Persistent fever and shortness of breath" not in data["soap"]["subjective"]
