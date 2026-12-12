@@ -1,0 +1,471 @@
+[
+  {
+    "id": "KB-RES-01",
+    "title": "Acute Chest Pain & Hypoxia Triage",
+    "category": "cardiopulmonary",
+    "urgency_level": "emergency",
+    "keywords": [
+      "chest pain", "tightness", "angina", "heart attack", "sweating", "radiating pain",
+      "left arm pain", "jaw pain", "hypoxia", "low oxygen", "spo2", "shortness of breath",
+      "सीने में दर्द", "दिल का दौरा", "ऑक्सीजन कम", "ਘਬਰਾਹਟ", "ਛਾਤੀ ਵਿੱਚ ਦਰਦ", "ਦਿਲ ਦਾ ਦਰਦ"
+    ],
+    "red_flags": [
+      "Chest pressure or pain lasting > 5 minutes",
+      "Oxygen saturation (SpO2) < 90%",
+      "Pain radiating to jaw, neck, back, or left arm",
+      "Cold sweats, dizziness, or syncope with chest pain"
+    ],
+    "summary": "Acute chest pain or SpO2 below 90% suggests potential acute coronary syndrome, pulmonary embolism, or severe cardiopulmonary compromise requiring immediate emergency transport.",
+    "clinical_guidance": "Treat any central chest pain, pressure, or SpO2 < 90% as a life-threatening emergency. Arrange immediate ambulance transfer (108) to Nabha Civil Hospital Emergency. Avoid physical exertion; keep patient seated upright or semi-recumbent.",
+    "home_care_advice": "Do not drive yourself. Loosen tight clothing, stay calm, and keep emergency contacts and medication list ready for paramedics.",
+    "escalation_criteria": "Call 108 immediately if chest pain, shortness of breath, or SpO2 < 90% is present.",
+    "multilingual_notes": {
+      "en": "Chest pain or low oxygen (<90%) is an emergency. Call 108 immediately.",
+      "hi": "सीने में दर्द या ऑक्सीजन का स्तर 90% से कम होना एक आपात स्थिति है। तुरंत 108 पर कॉल करें।",
+      "pa": "ਛਾਤੀ ਵਿੱਚ ਦਰਦ ਜਾਂ ਆਕਸੀਜਨ 90% ਤੋਂ ਘੱਟ ਹੋਣਾ ਐਮਰਜੈਂਸੀ ਹੈ। ਤੁਰੰਤ 108 'ਤੇ ਕਾਲ ਕਰੋ।"
+    }
+  },
+  {
+    "id": "KB-RESP-01",
+    "title": "Acute Dyspnea, Asthma Exacerbation & Respiratory Distress",
+    "category": "respiratory",
+    "urgency_level": "emergency",
+    "keywords": [
+      "shortness of breath", "difficulty breathing", "breathless", "wheezing", "asthma",
+      "dyspnea", "spo2", "respiratory distress", "सांस लेने में तकलीफ", "दमा", "सांस फूलना",
+      "ਸਾਹ ਲੈਣ ਵਿੱਚ ਤਕਲੀਫ਼", "ਦਮਾ", "ਸਾਹ ਫੁੱਲਣਾ"
+    ],
+    "red_flags": [
+      "Unable to speak in full sentences",
+      "SpO2 < 90% or cyanosis of lips/nails",
+      "Severe wheezing or stridor not responding to rescue inhaler"
+    ],
+    "summary": "Acute breathlessness or severe asthma exacerbation can rapidly progress to respiratory failure, especially in rural settings far from ICU care.",
+    "clinical_guidance": "Assess SpO2, respiratory rate, and work of breathing. If SpO2 < 90% or accessory muscle use is present, initiate emergency transfer (108) and administer prescribed bronchodilator if available.",
+    "home_care_advice": "Sit upright leaning slightly forward, use prescribed rescue inhaler with spacer if available, and seek emergency care immediately if breathing worsens.",
+    "escalation_criteria": "Call 108 for SpO2 < 90%, cyanosis, or worsening breathlessness.",
+    "multilingual_notes": {
+      "en": "Severe breathing difficulty requires urgent oxygen assessment. Call 108 if unable to speak comfortably.",
+      "hi": "सांस लेने में गंभीर तकलीफ होने पर तुरंत 108 पर कॉल करें और ऑक्सीजन की जांच कराएं।",
+      "pa": "ਸਾਹ ਲੈਣ ਵਿੱਚ ਗੰਭੀਰ ਤਕਲੀਫ਼ ਹੋਣ 'ਤੇ ਤੁਰੰਤ 108 'ਤੇ ਕਾਲ ਕਰੋ।"
+    }
+  },
+  {
+    "id": "KB-INF-01",
+    "title": "High Fever, Sepsis, Dengue & Malaria Evaluation",
+    "category": "infectious_disease",
+    "urgency_level": "urgent",
+    "keywords": [
+      "high fever", "fever", "chills", "rigors", "dengue", "malaria", "typhoid", "sepsis",
+      "body ache", "headache", "platelets", "तेज बुखार", "बुखार", "कंपकंपी", "डेंगू", "मलेरिया",
+      "ਤੇਜ਼ ਬੁਖਾਰ", "ਬੁਖਾਰ", "ਠੰਡ ਲੱਗਣਾ", "ਡੇਂਗੂ", "ਮਲੇਰੀਆ"
+    ],
+    "red_flags": [
+      "Temperature >= 102°F (38.9°C) with confusion or lethargy",
+      "Heart rate > 120 bpm or systolic BP < 90 mmHg",
+      "Bleeding gums, petechiae, persistent vomiting, or severe abdominal pain"
+    ],
+    "summary": "High fever (>100.4°F) in Punjab primary care requires differentiation between uncomplicated viral illness and dengue, malaria, enteric fever, or early sepsis.",
+    "clinical_guidance": "Evaluate vital signs (Temp, HR, BP, SpO2). Temperature >= 102°F or tachycardia > 120 bpm requires urgent physician evaluation, CBC, dengue NS1/IgM, and malaria antigen testing. Avoid NSAIDs like ibuprofen/aspirin if dengue is suspected due to bleeding risk; prefer paracetamol.",
+    "home_care_advice": "Maintain oral hydration with ORS and clean fluids, use tepid sponging, and take weight-appropriate paracetamol as advised unless liver disease is present.",
+    "escalation_criteria": "Call 108 or go to Civil Hospital Nabha immediately for fever >= 102°F with confusion, bleeding, low BP, or persistent vomiting.",
+    "multilingual_notes": {
+      "en": "Monitor temperature and hydration. Seek urgent care for fever above 102°F or warning signs like bleeding or confusion.",
+      "hi": "बुखार 102°F से अधिक होने, चक्कर आने या उल्टी न रुकने पर तुरंत डॉक्टर से मिलें या 108 पर कॉल करें।",
+      "pa": "ਜੇ ਬੁਖਾਰ 102°F ਤੋਂ ਵੱਧ ਹੈ ਜਾਂ ਚੱਕਰ/ਉਲਟੀ ਆ ਰਹੀ ਹੈ ਤਾਂ ਤੁਰੰਤ ਡਾਕਟਰ ਨੂੰ ਦਿਖਾਓ ਜਾਂ 108 'ਤੇ ਕਾਲ ਕਰੋ।"
+    }
+  },
+  {
+    "id": "KB-CARD-02",
+    "title": "Hypertensive Urgency & Crisis Management",
+    "category": "cardiopulmonary",
+    "urgency_level": "emergency",
+    "keywords": [
+      "high blood pressure", "hypertension", "bp", "systolic", "diastolic", "headache",
+      "blurred vision", "nosebleed", "उच्च रक्तचाप", "बीपी ज्यादा", "ब्लड प्रेशर",
+      "ਹਾਈ ਬੀਪੀ", "ਬਲੱਡ ਪ੍ਰੈਸ਼ਰ ਵੱਧ", "ਸਿਰ ਦਰਦ"
+    ],
+    "red_flags": [
+      "Blood pressure >= 180/120 mmHg",
+      "BP > 140/90 with chest pain, dyspnea, vision changes, or neurological deficit"
+    ],
+    "summary": "Markedly elevated blood pressure (>= 180/120 mmHg) or hypertension with target-organ symptoms requires immediate emergency stabilization.",
+    "clinical_guidance": "Verify BP in both arms after 5 minutes of rest. BP > 140/90 warrants prompt primary-care review and adherence check for antihypertensives. BP >= 180/120 or any chest/neurological symptom requires emergency transfer (108).",
+    "home_care_advice": "Rest calmly, do not double-dose missed medications without medical instruction, and avoid salty foods.",
+    "escalation_criteria": "Call 108 if BP >= 180/120 mmHg or accompanied by chest pain, weakness, or vision loss.",
+    "multilingual_notes": {
+      "en": "Very high blood pressure with headache, chest pain, or vision changes needs emergency care.",
+      "hi": "बहुत अधिक बीपी (180/120 से ऊपर) या सिरदर्द/सीने में दर्द होने पर तुरंत 108 पर कॉल करें।",
+      "pa": "ਬਹੁਤ ਜ਼ਿਆਦਾ ਬੀਪੀ (180/120 ਤੋਂ ਉੱਪਰ) ਜਾਂ ਸਿਰ ਦਰਦ/ਛਾਤੀ ਵਿੱਚ ਦਰਦ ਹੋਣ 'ਤੇ ਤੁਰੰਤ 108 'ਤੇ ਕਾਲ ਕਰੋ।"
+    }
+  },
+  {
+    "id": "KB-GI-01",
+    "title": "Acute Gastroenteritis & Severe Dehydration",
+    "category": "gastrointestinal",
+    "urgency_level": "urgent",
+    "keywords": [
+      "diarrhea", "vomiting", "loose motions", "dehydration", "stomach pain", "abdominal pain",
+      "ors", "gastroenteritis", "दस्त", "उल्टी", "पेट दर्द", "पानी की कमी",
+      "ਦਸਤ", "ਉਲਟੀਆਂ", "ਪੇਟ ਦਰਦ", "ਪਾਣੀ ਦੀ ਕਮੀ"
+    ],
+    "red_flags": [
+      "Inability to keep fluids down for > 12 hours",
+      "Sunken eyes, dry tongue, minimal or no urine for > 8 hours",
+      "Blood in stool, severe abdominal rigidity, or dizziness on standing"
+    ],
+    "summary": "Acute diarrhea and vomiting can cause rapid hypovolemic shock, particularly in children and elderly patients in rural communities.",
+    "clinical_guidance": "Assess hydration status, pulse, and blood pressure. Mild-to-moderate dehydration responds to WHO low-osmolarity ORS and zinc (in children). Severe dehydration or persistent vomiting requires IV fluids at PHC/Civil Hospital.",
+    "home_care_advice": "Take small, frequent sips of WHO ORS mixed in clean boiled/filtered water; continue soft bland foods as tolerated.",
+    "escalation_criteria": "Call 108 or visit emergency if dizzy, unable to drink, passing bloody stools, or no urine output.",
+    "multilingual_notes": {
+      "en": "Start WHO ORS immediately for diarrhea/vomiting. Seek urgent care if unable to drink or feeling faint.",
+      "hi": "दस्त और उल्टी में तुरंत ओआरएस घोल पिएं। पानी न पचने या चक्कर आने पर अस्पताल जाएं।",
+      "pa": "ਦਸਤ ਅਤੇ ਉਲਟੀਆਂ ਵਿੱਚ ਤੁਰੰਤ ORS ਘੋਲ ਪੀਓ। ਪਾਣੀ ਨਾ ਟਿਕਣ ਜਾਂ ਚੱਕਰ ਆਉਣ 'ਤੇ ਤੁਰੰਤ ਹਸਪਤਾਲ ਜਾਓ।"
+    }
+  },
+  {
+    "id": "KB-NEURO-01",
+    "title": "Acute Stroke Recognition (FAST) & Neurological Deficit",
+    "category": "neurology",
+    "urgency_level": "emergency",
+    "keywords": [
+      "stroke", "paralysis", "face drooping", "arm weakness", "slurred speech", "numbness",
+      "sudden weakness", "vision loss", "लकवा", "चेहरा टेढ़ा", "बोलने में दिक्कत",
+      "ਲਕਵਾ", "ਮੂੰਹ ਟੇਢਾ", "ਬੋਲਣ ਵਿੱਚ ਦਿੱਕਤ"
+    ],
+    "red_flags": [
+      "Sudden facial droop, one-sided arm/leg weakness, or slurred speech",
+      "Sudden severe thunderclap headache or loss of balance/vision"
+    ],
+    "summary": "Time-critical brain ischemia or hemorrhage where rapid hospital arrival within the thrombolysis window preserves neurological function.",
+    "clinical_guidance": "Apply FAST criteria (Face, Arm, Speech, Time). Note exact time symptoms were last known normal and activate 108 emergency transport to a stroke-capable hospital immediately. Do not give aspirin before neuroimaging.",
+    "home_care_advice": "Do not give food, water, or oral medication due to aspiration risk; keep head slightly elevated while awaiting ambulance.",
+    "escalation_criteria": "Call 108 immediately for any sudden weakness, facial asymmetry, or speech difficulty.",
+    "multilingual_notes": {
+      "en": "Sudden face droop, arm weakness, or speech trouble is a stroke emergency. Call 108 immediately.",
+      "hi": "चेहरा टेढ़ा होना, हाथ-पैर में कमजोरी या बोलने में लड़खड़ाहट लकवे के लक्षण हैं। तुरंत 108 पर कॉल करें।",
+      "pa": "ਮੂੰਹ ਟੇਢਾ ਹੋਣਾ, ਬਾਂਹ-ਲੱਤ ਵਿੱਚ ਕਮਜ਼ੋਰੀ ਜਾਂ ਬੋਲਣ ਵਿੱਚ ਦਿੱਕਤ ਲਕਵੇ ਦੀ ਨਿਸ਼ਾਨੀ ਹੈ। ਤੁਰੰਤ 108 'ਤੇ ਕਾਲ ਕਰੋ।"
+    }
+  },
+  {
+    "id": "KB-NEURO-02",
+    "title": "Unconsciousness, Syncope & Active Seizures",
+    "category": "neurology",
+    "urgency_level": "emergency",
+    "keywords": [
+      "unconscious", "fainted", "syncope", "seizure", "fits", "convulsions", "unresponsive",
+      "बेहोश", "बेहोशी", "दौरा", "मिर्गी", "ਬੇਹੋਸ਼", "ਬੇਹੋਸ਼ੀ", "ਦੌਰਾ"
+    ],
+    "red_flags": [
+      "Unresponsive patient or seizure lasting > 5 minutes",
+      "Repeated seizures without regaining consciousness",
+      "Fainting with head injury or abnormal vitals"
+    ],
+    "summary": "Loss of consciousness or prolonged seizures risk airway obstruction, hypoxia, and status epilepticus.",
+    "clinical_guidance": "Protect airway by placing patient in left lateral recovery position during or after seizure. Do not place objects in the mouth. Check blood glucose if available and activate 108 emergency transport.",
+    "home_care_advice": "Clear sharp objects nearby, cushion the head, loosen collar, and time the seizure duration.",
+    "escalation_criteria": "Call 108 immediately for unconsciousness or any seizure.",
+    "multilingual_notes": {
+      "en": "Place patient on their side, do not put anything in the mouth, and call 108 immediately.",
+      "hi": "बेहोशी या दौरे की स्थिति में मरीज को करवट लिटाएं, मुंह में कुछ न डालें और तुरंत 108 पर कॉल करें।",
+      "pa": "ਬੇਹੋਸ਼ੀ ਜਾਂ ਦੌਰੇ ਸਮੇਂ ਮਰੀਜ਼ ਨੂੰ ਕਰਵਟ ਪਾਓ, ਮੂੰਹ ਵਿੱਚ ਕੁਝ ਨਾ ਪਾਓ ਅਤੇ ਤੁਰੰਤ 108 'ਤੇ ਕਾਲ ਕਰੋ।"
+    }
+  },
+  {
+    "id": "KB-PED-01",
+    "title": "Pediatric Danger Signs & Infant Fever",
+    "category": "pediatrics",
+    "urgency_level": "urgent",
+    "keywords": [
+      "child fever", "baby", "infant", "pediatric", "not feeding", "lethargic", "fast breathing",
+      "बच्चे को बुखार", "शिशु", "दूध नहीं पी रहा", "ਬੱਚੇ ਨੂੰ ਬੁਖਾਰ", "ਬੱਚਾ", "ਦੁੱਧ ਨਹੀਂ ਪੀ ਰਿਹਾ"
+    ],
+    "red_flags": [
+      "Infant < 3 months with fever >= 100.4°F",
+      "Inability to drink/breastfeed, convulsions, or chest indrawing",
+      "Severe lethargy or continuous crying"
+    ],
+    "summary": "Young children and infants deteriorate rapidly with fever, pneumonia, or dehydration and require prompt clinical assessment.",
+    "clinical_guidance": "Follow IMNCI danger signs: check respiratory rate for age, chest indrawing, hydration, and responsiveness. Any infant < 3 months with fever >= 100.4°F requires urgent hospital evaluation.",
+    "home_care_advice": "Continue breastfeeding or ORS fluids; never give aspirin to children due to Reye syndrome risk.",
+    "escalation_criteria": "Call 108 if child has fast breathing, chest indrawing, seizures, or refuses feeds.",
+    "multilingual_notes": {
+      "en": "Children with high fever, fast breathing, or inability to drink need urgent doctor care.",
+      "hi": "बच्चे को तेज बुखार, तेज सांस या दूध न पीने की स्थिति में तुरंत डॉक्टर या अस्पताल ले जाएं।",
+      "pa": "ਬੱਚੇ ਨੂੰ ਤੇਜ਼ ਬੁਖਾਰ, ਤੇਜ਼ ਸਾਹ ਜਾਂ ਦੁੱਧ ਨਾ ਪੀਣ 'ਤੇ ਤੁਰੰਤ ਡਾਕਟਰ ਜਾਂ ਹਸਪਤਾਲ ਲੈ ਜਾਓ।"
+    }
+  },
+  {
+    "id": "KB-OBS-01",
+    "title": "Maternal & Pregnancy Red Flags",
+    "category": "obstetrics",
+    "urgency_level": "emergency",
+    "keywords": [
+      "pregnant", "pregnancy", "vaginal bleeding", "severe headache", "swelling", "eclampsia",
+      "labor pain", "गर्भवती", "गर्भावस्था", "रक्तस्राव", "ਗਰਭਵਤੀ", "ਖੂਨ ਵਗਣਾ"
+    ],
+    "red_flags": [
+      "Vaginal bleeding at any stage of pregnancy",
+      "BP >= 140/90 with severe headache, blurred vision, or epigastric pain",
+      "Reduced fetal movements or preterm contractions"
+    ],
+    "summary": "Obstetric hemorrhage and pre-eclampsia/eclampsia are leading preventable causes of maternal morbidity requiring immediate hospital referral.",
+    "clinical_guidance": "Screen every pregnant patient for BP, proteinuria/edema, bleeding, and fetal movement. Activate 108 maternal ambulance for bleeding, severe headache, visual disturbance, or seizures.",
+    "home_care_advice": "Lie on the left side while awaiting transport; carry ANC card and blood group records.",
+    "escalation_criteria": "Call 108 immediately for bleeding, severe headache, vision blurring, or high BP in pregnancy.",
+    "multilingual_notes": {
+      "en": "Bleeding, high BP, or severe headache during pregnancy requires immediate hospital evaluation (108).",
+      "hi": "गर्भावस्था में रक्तस्राव, तेज सिरदर्द या बीपी बढ़ने पर तुरंत 108 पर कॉल करें।",
+      "pa": "ਗਰਭ ਅਵਸਥਾ ਦੌਰਾਨ ਖੂਨ ਵਗਣ, ਤੇਜ਼ ਸਿਰ ਦਰਦ ਜਾਂ ਬੀਪੀ ਵਧਣ 'ਤੇ ਤੁਰੰਤ 108 'ਤੇ ਕਾਲ ਕਰੋ।"
+    }
+  },
+  {
+    "id": "KB-ENDO-01",
+    "title": "Diabetes Glycemic Emergencies & Chronic Care",
+    "category": "endocrine",
+    "urgency_level": "urgent",
+    "keywords": [
+      "diabetes", "sugar", "blood sugar", "hypoglycemia", "metformin", "insulin", "sweating",
+      "shaking", "थकान", "शुगर", "मधुमेह", "इंसुलिन", "ਸ਼ੂਗਰ", "ਮਧੂਮੇਹ", "ਇੰਸੁਲਿਨ"
+    ],
+    "red_flags": [
+      "Sweating, tremor, confusion, or blood glucose < 70 mg/dL",
+      "Deep rapid breathing, fruity breath, vomiting, or glucose > 300 mg/dL"
+    ],
+    "summary": "Patients on insulin or sulfonylureas face acute hypoglycemia risk, while uncontrolled hyperglycemia with vomiting risks diabetic ketoacidosis.",
+    "clinical_guidance": "Review current medications (e.g., Metformin, Insulin). If conscious with hypoglycemia symptoms, give 15g fast-acting carbohydrate and recheck in 15 minutes. If unconscious or vomiting with high glucose, call 108.",
+    "home_care_advice": "Never skip meals after taking insulin; carry glucose tablets or sugar packets.",
+    "escalation_criteria": "Call 108 if confused, unconscious, or persistently vomiting.",
+    "multilingual_notes": {
+      "en": "Shaking and sweating on diabetes medicine may be low sugar; take quick sugar if awake, or call 108 if confused.",
+      "hi": "शुगर की दवा के बाद पसीना और कंपकंपी कम शुगर का संकेत हो सकता है; होश में होने पर मीठा लें या 108 पर कॉल करें।",
+      "pa": "ਸ਼ੂਗਰ ਦੀ ਦਵਾਈ ਤੋਂ ਬਾਅਦ ਪਸੀਨਾ ਅਤੇ ਕੰਬਣੀ ਘੱਟ ਸ਼ੂਗਰ ਹੋ ਸਕਦੀ ਹੈ; ਹੋਸ਼ ਵਿੱਚ ਹੋਣ 'ਤੇ ਮਿੱਠਾ ਲਓ ਜਾਂ ਬੇਹੋਸ਼ੀ ਵਿੱਚ 108 'ਤੇ ਕਾਲ ਕਰੋ।"
+    }
+  },
+  {
+    "id": "KB-TRAUMA-01",
+    "title": "Severe Bleeding, Trauma & Wound First Aid",
+    "category": "trauma",
+    "urgency_level": "emergency",
+    "keywords": [
+      "bleeding", "heavy bleeding", "cut", "wound", "accident", "fracture", "burn", "tetanus",
+      "खून बहना", "चोट", "घाव", "दुर्घटना", "ਖੂਨ ਵਗਣਾ", "ਸੱਟ", "ਜ਼ਖ਼ਮ"
+    ],
+    "red_flags": [
+      "Uncontrolled arterial or heavy bleeding",
+      "Deep laceration, suspected fracture, head trauma, or extensive burn"
+    ],
+    "summary": "Uncontrolled hemorrhage rapidly causes hypovolemic shock; immediate direct pressure and emergency transport save lives.",
+    "clinical_guidance": "Apply firm direct pressure with clean gauze/cloth, elevate limb if no fracture is suspected, and monitor pulse/BP. Assess tetanus immunization status for contaminated rural/agricultural wounds.",
+    "home_care_advice": "For minor superficial cuts, wash with clean running water and mild soap; do not apply soil, ash, or turmeric onto open deep wounds.",
+    "escalation_criteria": "Call 108 immediately for heavy bleeding, head injury, or major trauma.",
+    "multilingual_notes": {
+      "en": "Apply firm pressure with clean cloth for heavy bleeding and call 108 immediately.",
+      "hi": "तेज खून बहने पर साफ कपड़े से सीधा दबाव डालें और तुरंत 108 पर कॉल करें।",
+      "pa": "ਜ਼ਿਆਦਾ ਖੂਨ ਵਗਣ 'ਤੇ ਸਾਫ਼ ਕੱਪੜੇ ਨਾਲ ਦਬਾਅ ਪਾਓ ਅਤੇ ਤੁਰੰਤ 108 'ਤੇ ਕਾਲ ਕਰੋ।"
+    }
+  },
+  {
+    "id": "KB-TOX-01",
+    "title": "Snakebite & Agricultural Poisoning Emergency",
+    "category": "toxicology",
+    "urgency_level": "emergency",
+    "keywords": [
+      "snakebite", "snake bite", "bite", "poison", "pesticide", "insecticide", "swelling",
+      "सांप का काटना", "जहर", "कीटनाशक", "ਸੱਪ ਦਾ ਡੰਗ", "ਜ਼ਹਿਰ", "ਕੀਟਨਾਸ਼ਕ"
+    ],
+    "red_flags": [
+      "Any snakebite (neurotoxic ptosis, respiratory weakness, or coagulopathy)",
+      "Pesticide ingestion or inhalation with pinpoint pupils, salivation, or breathlessness"
+    ],
+    "summary": "Rural Punjab agricultural communities experience seasonal snakebites and pesticide exposures requiring immediate hospital antivenom or atropine.",
+    "clinical_guidance": "Immobilize the bitten limb at heart level and transport urgently via 108 to Nabha Civil Hospital for polyvalent anti-snake venom (ASV). Do NOT apply tight tourniquets, cut the wound, or suck venom.",
+    "home_care_advice": "Keep the patient calm and still to slow systemic venom spread; bring pesticide container label if poisoning occurred.",
+    "escalation_criteria": "Always call 108 immediately for snakebite or pesticide exposure.",
+    "multilingual_notes": {
+      "en": "Do not tie tight bands or cut the wound. Keep limb still and call 108 immediately for hospital antivenom.",
+      "hi": "सांप काटने पर घाव को काटें या कसकर न बांधें। मरीज को शांत रखकर तुरंत 108 से अस्पताल ले जाएं।",
+      "pa": "ਸੱਪ ਦੇ ਡੰਗਣ 'ਤੇ ਜ਼ਖ਼ਮ ਨਾ ਕੱਟੋ ਅਤੇ ਨਾ ਕੱਸ ਕੇ ਬੰਨ੍ਹੋ। ਮਰੀਜ਼ ਨੂੰ ਸ਼ਾਂਤ ਰੱਖ ਕੇ ਤੁਰੰਤ 108 ਰਾਹੀਂ ਹਸਪਤਾਲ ਲੈ ਜਾਓ।"
+    }
+  },
+  {
+    "id": "KB-PSYCH-01",
+    "title": "Mental Health Crisis & Suicidal Ideation Support",
+    "category": "mental_health",
+    "urgency_level": "emergency",
+    "keywords": [
+      "suicide", "suicidal", "self harm", "kill myself", "end my life", "hopeless", "panic",
+      "आत्महत्या", "खुद को नुकसान", "निराशा", "ਖੁਦਕੁਸ਼ੀ", "ਆਤਮਹੱਤਿਆ", "ਨਿਰਾਸ਼ਾ"
+    ],
+    "red_flags": [
+      "Expressed intent or plan for self-harm or suicide",
+      "Acute psychosis or severe agitation endangering self or others"
+    ],
+    "summary": "Suicidal ideation or self-harm intent requires immediate empathetic crisis intervention, continuous supervision, and emergency referral.",
+    "clinical_guidance": "Respond compassionately without judgment. Do not leave the person alone. Connect immediately with 108 emergency services or Tele-MANAS (14416) / local emergency psychiatric care.",
+    "home_care_advice": "Stay with a trusted family member or friend and remove access to lethal means while reaching crisis support.",
+    "escalation_criteria": "Call 108 or Tele-MANAS 14416 immediately if thoughts of self-harm are present.",
+    "multilingual_notes": {
+      "en": "You are not alone. Please call 108 or India's Tele-MANAS helpline 14416 immediately for confidential support.",
+      "hi": "आप अकेले नहीं हैं। कृपया तुरंत 108 या टेली-मानस हेल्पलाइन 14416 पर कॉल करें।",
+      "pa": "ਤੁਸੀਂ ਇਕੱਲੇ ਨਹੀਂ ਹੋ। ਕਿਰਪਾ ਕਰਕੇ ਤੁਰੰਤ 108 ਜਾਂ ਟੈਲੀ-ਮਾਨਸ ਹੈਲਪਲਾਈਨ 14416 'ਤੇ ਕਾਲ ਕਰੋ।"
+    }
+  },
+  {
+    "id": "KB-RESP-02",
+    "title": "Persistent Cough & Tuberculosis (TB) Screening",
+    "category": "respiratory",
+    "urgency_level": "routine",
+    "keywords": [
+      "cough", "chronic cough", "cough 2 weeks", "blood in sputum", "night sweats", "weight loss",
+      "tuberculosis", "tb", "खांसी", "बलगम में खून", "टीबी", "ਖੰਘ", "ਬਲਗਮ ਵਿੱਚ ਖੂਨ", "ਟੀਬੀ"
+    ],
+    "red_flags": [
+      "Hemoptysis (coughing up blood)",
+      "Cough > 2 weeks with evening fever, night sweats, and weight loss"
+    ],
+    "summary": "Cough persisting beyond 2 weeks in primary care warrants NTEP sputum/CBNAAT screening for pulmonary tuberculosis.",
+    "clinical_guidance": "Evaluate duration, sputum character, fever, and household contacts. If hemoptysis or SpO2 < 90% is present, escalate urgently; otherwise arrange physician consultation and free sputum testing at Nabha Civil Hospital DOTs center.",
+    "home_care_advice": "Practice cough hygiene (cover mouth/mask), ensure room ventilation, and avoid self-medicating with leftover antibiotics.",
+    "escalation_criteria": "Urgent care if coughing blood or experiencing breathlessness.",
+    "multilingual_notes": {
+      "en": "Cough lasting more than 2 weeks should be tested for TB at the nearest government health center.",
+      "hi": "2 सप्ताह से अधिक की खांसी की मुफ्त जांच नजदीकी सरकारी अस्पताल में कराएं।",
+      "pa": "2 ਹਫ਼ਤਿਆਂ ਤੋਂ ਵੱਧ ਖੰਘ ਹੋਣ 'ਤੇ ਨੇੜਲੇ ਸਰਕਾਰੀ ਹਸਪਤਾਲ ਵਿੱਚ ਮੁਫ਼ਤ ਜਾਂਚ ਕਰਵਾਓ।"
+    }
+  },
+  {
+    "id": "KB-PC-01",
+    "title": "Uncomplicated Viral Fever, Sore Throat & Common Cold",
+    "category": "primary_care",
+    "urgency_level": "routine",
+    "keywords": [
+      "cold", "runny nose", "sore throat", "mild fever", "body ache", "cough", "sneezing",
+      "जुकाम", "गले में खराश", "हल्का बुखार", "ਜ਼ੁਕਾਮ", "ਗਲੇ ਵਿੱਚ ਖਰਾਸ਼", "ਹਲਕਾ ਬੁਖਾਰ"
+    ],
+    "red_flags": [
+      "Fever >= 102°F, difficulty swallowing saliva, or breathlessness"
+    ],
+    "summary": "Most acute upper respiratory symptoms with normal vitals are self-limiting viral infections managed with supportive care.",
+    "clinical_guidance": "Confirm normal vitals (Temp <= 100.4°F, SpO2 >= 95%, HR <= 100). Avoid unnecessary antibiotics for viral coryza. Advise doctor teleconsultation if symptoms persist beyond 5 days.",
+    "home_care_advice": "Warm saline gargles, steam inhalation, adequate rest, warm fluids, and paracetamol for fever/discomfort.",
+    "escalation_criteria": "Consult doctor if fever rises above 101°F, lasts > 3 days, or breathing difficulty appears.",
+    "multilingual_notes": {
+      "en": "Mild cold and sore throat usually improve in 3-5 days with rest, fluids, and warm salt-water gargles.",
+      "hi": "हल्के जुकाम और गले की खराश में आराम, गुनगुने पानी से गरारे और पर्याप्त तरल पदार्थ लें।",
+      "pa": "ਹਲਕੇ ਜ਼ੁਕਾਮ ਅਤੇ ਗਲੇ ਦੀ ਖਰਾਸ਼ ਵਿੱਚ ਆਰਾਮ, ਕੋਸੇ ਪਾਣੀ ਦੇ ਗਰਾਰੇ ਅਤੇ ਤਰਲ ਪਦਾਰਥ ਲਓ।"
+    }
+  },
+  {
+    "id": "KB-GU-01",
+    "title": "Urinary Tract Infection (UTI) & Flank Pain",
+    "category": "urology",
+    "urgency_level": "routine",
+    "keywords": [
+      "burning urination", "uti", "painful urination", "frequent urination", "flank pain",
+      "back pain", "पेशाब में जलन", "मूत्र संक्रमण", "ਪਿਸ਼ਾਬ ਵਿੱਚ ਜਲਣ"
+    ],
+    "red_flags": [
+      "High fever with flank/loin pain and chills (possible pyelonephritis)",
+      "Acute urinary retention or visible blood clots in urine"
+    ],
+    "summary": "Lower urinary symptoms without fever suggest uncomplicated cystitis, whereas fever and flank pain indicate ascending pyelonephritis.",
+    "clinical_guidance": "Assess temperature, flank tenderness, and pregnancy status. Recommend urine routine/microscopy and physician-prescribed antibiotic rather than empiric OTC misuse.",
+    "home_care_advice": "Increase clean water intake and do not hold urine for long periods.",
+    "escalation_criteria": "Seek urgent care if fever, rigors, vomiting, or severe side/back pain develops.",
+    "multilingual_notes": {
+      "en": "Drink plenty of water and consult a doctor for a urine test before starting antibiotics.",
+      "hi": "पेशाब में जलन होने पर पर्याप्त पानी पिएं और बिना जांच के एंटीबायोटिक न लें।",
+      "pa": "ਪਿਸ਼ਾਬ ਵਿੱਚ ਜਲਣ ਹੋਣ 'ਤੇ ਖੁੱਲ੍ਹਾ ਪਾਣੀ ਪੀਓ ਅਤੇ ਡਾਕਟਰੀ ਜਾਂਚ ਤੋਂ ਬਿਨਾਂ ਦਵਾਈ ਨਾ ਲਓ।"
+    }
+  },
+  {
+    "id": "KB-DERM-01",
+    "title": "Skin Rash, Fungal Infection & Acute Allergic Reaction",
+    "category": "dermatology",
+    "urgency_level": "routine",
+    "keywords": [
+      "rash", "itching", "allergy", "hives", "fungal", "ringworm", "swelling lips",
+      "खुजली", "दाने", "एलर्जी", "ਖਾਰਸ਼", "ਦਾਣੇ", "ਐਲਰਜੀ"
+    ],
+    "red_flags": [
+      "Swelling of lips, tongue, or throat with wheezing (anaphylaxis)"
+    ],
+    "summary": "Differentiate benign localized dermatoses from systemic anaphylaxis requiring immediate epinephrine and 108 escalation.",
+    "clinical_guidance": "Screen immediately for airway swelling or dyspnea. Avoid unprescribed topical steroid creams on suspected fungal infections (tinea), as steroids worsen ringworm.",
+    "home_care_advice": "Keep area clean and dry, wear loose cotton clothing, and avoid scratching.",
+    "escalation_criteria": "Call 108 immediately if facial/lip swelling or breathing difficulty occurs.",
+    "multilingual_notes": {
+      "en": "Avoid steroid creams on itchy ringworm rashes. Call 108 if lips or throat swell.",
+      "hi": "खुजली या दाद पर बिना डॉक्टर की सलाह के स्टेरॉयड क्रीम न लगाएं। होंठ या गले में सूजन होने पर 108 पर कॉल करें।",
+      "pa": "ਖਾਰਸ਼ ਜਾਂ ਦਾਦ 'ਤੇ ਬਿਨਾਂ ਡਾਕਟਰੀ ਸਲਾਹ ਤੋਂ ਸਟੀਰਾਇਡ ਕਰੀਮ ਨਾ ਲਗਾਓ। ਬੁੱਲ੍ਹ ਜਾਂ ਗਲਾ ਸੁੱਜਣ 'ਤੇ 108 'ਤੇ ਕਾਲ ਕਰੋ।"
+    }
+  },
+  {
+    "id": "KB-PHARM-01",
+    "title": "Medication Safety, Generic Equivalents & Adherence",
+    "category": "pharmacology",
+    "urgency_level": "routine",
+    "keywords": [
+      "medicine", "side effect", "dosage", "generic", "substitute", "antibiotic", "paracetamol",
+      "amoxicillin", "दवाई", "दवा", "नुस्खा", "ਦਵਾਈ", "ਪਰਚੀ"
+    ],
+    "red_flags": [
+      "Drug allergy with breathing difficulty or generalized blistering rash"
+    ],
+    "summary": "Safe prescribing and Jan Aushadhi generic substitution improve affordability and adherence in rural Nabha.",
+    "clinical_guidance": "Cross-check patient's active prescriptions before suggesting OTC analgesics. Warn against combining multiple paracetamol-containing brands (e.g., Crocin + Dolo + Combiflam) to prevent hepatotoxicity.",
+    "home_care_advice": "Complete full prescribed antibiotic courses and verify generic salt names with a licensed pharmacist.",
+    "escalation_criteria": "Seek urgent care if severe drug rash, facial swelling, or vomiting occurs after taking medicine.",
+    "multilingual_notes": {
+      "en": "Check active ingredient names to avoid duplicate dosing and consult your doctor or pharmacist before stopping chronic medicines.",
+      "hi": "दोहरी खुराक से बचने के लिए दवा का सॉल्ट नाम जांचें और पुरानी दवाइयां बिना सलाह बंद न करें।",
+      "pa": "ਦਵਾਈ ਦੀ ਡਬਲ ਖੁਰਾਕ ਤੋਂ ਬਚਣ ਲਈ ਸਾਲਟ ਦਾ ਨਾਮ ਜ਼ਰੂਰ ਵੇਖੋ ਅਤੇ ਪੁਰਾਣੀ ਦਵਾਈ ਬਿਨਾਂ ਸਲਾਹ ਬੰਦ ਨਾ ਕਰੋ।"
+    }
+  },
+  {
+    "id": "KB-ENV-01",
+    "title": "Heat Exhaustion & Heatstroke in Summer Months",
+    "category": "environmental",
+    "urgency_level": "urgent",
+    "keywords": [
+      "heat", "heatstroke", "sunstroke", "dehydration", "dizziness", "cramps", "hot weather",
+      "लू लगना", "गर्मी", "चक्कर", "ਲੂ ਲੱਗਣਾ", "ਗਰਮੀ", "ਚੱਕਰ"
+    ],
+    "red_flags": [
+      "Temperature >= 102°F with hot dry skin, confusion, or collapse"
+    ],
+    "summary": "Outdoor agricultural workers in Punjab face seasonal heat exhaustion and life-threatening heatstroke.",
+    "clinical_guidance": "Distinguish heat exhaustion (sweating, cramps, normal sensorium) from heatstroke (hyperthermia + CNS dysfunction). Heatstroke requires rapid active cooling and 108 emergency transport.",
+    "home_care_advice": "Move to shade, loosen clothes, apply cool wet cloths to neck/armpits/groin, and sip ORS if alert.",
+    "escalation_criteria": "Call 108 immediately if confused, fainting, or body temperature is very high.",
+    "multilingual_notes": {
+      "en": "Move to shade, cool the body with wet cloths, and drink ORS. Call 108 if confused or fainting.",
+      "hi": "धूप से हटकर छाया में आएं, गीले कपड़े से शरीर ठंडा करें और ओआरएस पिएं। बेहोशी में 108 पर कॉल करें।",
+      "pa": "ਧੁੱਪ ਤੋਂ ਹਟ ਕੇ ਛਾਂ ਵਿੱਚ ਆਓ, ਗਿੱਲੇ ਕੱਪੜੇ ਨਾਲ ਸਰੀਰ ਠੰਡਾ ਕਰੋ ਅਤੇ ORS ਪੀਓ। ਬੇਹੋਸ਼ੀ ਵਿੱਚ 108 'ਤੇ ਕਾਲ ਕਰੋ।"
+    }
+  },
+  {
+    "id": "KB-CARD-03",
+    "title": "Chronic Hypertension & Cardiovascular Risk Follow-up",
+    "category": "cardiopulmonary",
+    "urgency_level": "routine",
+    "keywords": [
+      "hypertension", "blood pressure check", "amlodipine", "losartan", "atorvastatin", "cholesterol",
+      "बीपी की जांच", "रक्तचाप", "ਬੀਪੀ ਚੈੱਕ", "ਬਲੱਡ ਪ੍ਰੈਸ਼ਰ"
+    ],
+    "red_flags": [
+      "BP >= 180/120 mmHg or new chest pain/dyspnea"
+    ],
+    "summary": "Regular blood pressure monitoring and medication adherence reduce stroke and myocardial infarction risk.",
+    "clinical_guidance": "Track serial HealthData BP readings. Mildly elevated readings (130-139/80-89) warrant lifestyle modification and scheduled doctor follow-up; >140/90 needs medication review.",
+    "home_care_advice": "Limit salt intake (<5g/day), walk 30 minutes daily if cleared by doctor, and take antihypertensives at the same time daily.",
+    "escalation_criteria": "Seek emergency care for BP >= 180/120 or chest/neurological symptoms.",
+    "multilingual_notes": {
+      "en": "Take blood pressure medicines daily without skipping and monitor BP regularly.",
+      "hi": "बीपी की दवा नियमित रूप से लें और समय-समय पर जांच कराते रहें।",
+      "pa": "ਬੀਪੀ ਦੀ ਦਵਾਈ ਰੋਜ਼ਾਨਾ ਸਮੇਂ ਸਿਰ ਲਓ ਅਤੇ ਨਿਯਮਤ ਜਾਂਚ ਕਰਵਾਉਂਦੇ ਰਹੋ।"
+    }
+  }
+]
