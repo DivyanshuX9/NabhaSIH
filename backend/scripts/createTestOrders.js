@@ -1,5 +1,6 @@
 const mongoose = require('mongoose');
 const Order = require('../models/Order');
+const { getMongoUri } = require('../config/env');
 require('dotenv').config();
 
 const testOrders = [
@@ -60,7 +61,7 @@ const testOrders = [
 
 async function createTestOrders() {
   try {
-    await mongoose.connect(process.env.MONGODB_URI);
+    await mongoose.connect(getMongoUri());
     console.log('Connected to MongoDB');
     
     // Clear existing test orders

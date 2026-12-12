@@ -5,6 +5,7 @@ const cloudinary = require('cloudinary').v2;
 const router = express.Router();
 const { auth, authorize } = require('../middleware/auth');
 const Prescription = require('../models/Prescription');
+const Appointment = require('../models/Appointment');
 const User = require('../models/User');
 const ocrService = require('../services/ocrService');
 const aiClient = require('../services/aiClient');
@@ -116,8 +117,12 @@ router.get('/', auth, async (req, res) => {
       query.patient = req.user._id;
     } else if (req.user.role === 'doctor') {
       query.doctor = req.user._id;
-    } else if (req.query.patientId && mongoose.Types.ObjectId.isValid(req.query.patientId)) {
-      query.patient = req.query.patientId;
+    } else if (req.user.role === 'admin') {
+      if (req.query.patientId && mongoose.Types.ObjectId.isValid(req.query.patientId)) {
+        query.patient = req.query.patientId;
+      }
+    } else {
+      return res.status(403).json({ success: false, message: 'Access denied' });
     }
 
     const prescriptions = await Prescription.find(query)
@@ -179,26 +184,47 @@ router.post('/', auth, authorize('doctor', 'admin'), async (req, res) => {
     if (!Array.isArray(medicines) || medicines.length === 0) {
       return res.status(400).json({ success: false, message: 'At least one medicine is required' });
     }
-    if (!appointmentRef || !mongoose.Types.ObjectId.isValid(appointmentRef)) {
-      return res.status(400).json({ success: false, message: 'Valid appointmentId is required' });
-    }
 
     const patientUser = await User.findById(patientRef).select('_id');
     if (!patientUser) {
       return res.status(404).json({ success: false, message: 'Patient not found' });
     }
 
-    const prescription = new Prescription({
+    let source = 'doctor_direct';
+    let validAppointmentId;
+
+    if (appointmentRef) {
+      if (!mongoose.Types.ObjectId.isValid(appointmentRef)) {
+        return res.status(400).json({ success: false, message: 'Invalid appointmentId' });
+      }
+      const appointment = await Appointment.findById(appointmentRef);
+      if (!appointment) {
+        return res.status(404).json({ success: false, message: 'Appointment not found' });
+      }
+      if (req.user.role !== 'admin' && String(appointment.doctor) !== String(req.user._id)) {
+        return res.status(403).json({ success: false, message: 'Access denied for this appointment' });
+      }
+      if (String(appointment.patient) !== String(patientRef)) {
+        return res.status(400).json({ success: false, message: 'Appointment does not match patientId' });
+      }
+      source = 'consultation';
+      validAppointmentId = appointment._id;
+    }
+
+    const prescriptionData = {
       patient: patientRef,
       doctor: req.body.doctorId || req.user._id,
-      appointment: appointmentRef,
-      source: 'consultation',
+      source,
       diagnosis: diagnosis.trim(),
       medicines,
       notes,
       status: status || 'active'
-    });
+    };
+    if (validAppointmentId) {
+      prescriptionData.appointment = validAppointmentId;
+    }
 
+    const prescription = new Prescription(prescriptionData);
     await prescription.save();
 
     const populated = await Prescription.findById(prescription._id)

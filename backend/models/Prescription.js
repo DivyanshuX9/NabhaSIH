@@ -37,7 +37,7 @@ const prescriptionSchema = new mongoose.Schema({
   },
   source: {
     type: String,
-    enum: ['consultation', 'ocr_upload'],
+    enum: ['consultation', 'ocr_upload', 'doctor_direct'],
     default: 'consultation'
   },
   doctor: {
@@ -51,7 +51,7 @@ const prescriptionSchema = new mongoose.Schema({
     type: mongoose.Schema.Types.ObjectId,
     ref: 'Appointment',
     required: function () {
-      return this.source !== 'ocr_upload';
+      return this.source !== 'ocr_upload' && this.source !== 'doctor_direct';
     }
   },
   medicines: [medicineSchema],

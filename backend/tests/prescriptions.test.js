@@ -5,6 +5,7 @@ const sharp = require('sharp');
 const { app } = require('../server');
 const User = require('../models/User');
 const Stock = require('../models/Stock');
+const Appointment = require('../models/Appointment');
 const Prescription = require('../models/Prescription');
 const ocrService = require('../services/ocrService');
 const {
@@ -23,11 +24,14 @@ describe('Prescriptions, Offline OCR & Seeded Stock Matching', () => {
 
   const createdUserIds = [];
   const createdStockIds = [];
+  const createdAppointmentIds = [];
   const createdPrescriptionIds = [];
 
   let patientA;
   let patientB;
   let doctorUser;
+  let otherDoctorUser;
+  let pharmacistUser;
   const originalAiUrl = process.env.AI_SERVICE_URL;
 
   before(async () => {
@@ -76,7 +80,15 @@ describe('Prescriptions, Offline OCR & Seeded Stock Matching', () => {
     patientA = await createTestUser({ role: 'patient' });
     patientB = await createTestUser({ role: 'patient' });
     doctorUser = await createTestUser({ role: 'doctor' });
-    createdUserIds.push(patientA.user._id, patientB.user._id, doctorUser.user._id);
+    otherDoctorUser = await createTestUser({ role: 'doctor' });
+    pharmacistUser = await createTestUser({ role: 'pharmacist', selectedPharmacy: '1' });
+    createdUserIds.push(
+      patientA.user._id,
+      patientB.user._id,
+      doctorUser.user._id,
+      otherDoctorUser.user._id,
+      pharmacistUser.user._id
+    );
 
     // Insert an explicitly out-of-stock brand entry (Crocin) so fallback substitute logic can be verified against seeded Paracetamol
     const oosStock = await Stock.create({
@@ -96,6 +108,7 @@ describe('Prescriptions, Offline OCR & Seeded Stock Matching', () => {
   after(async () => {
     process.env.AI_SERVICE_URL = originalAiUrl;
     await Prescription.deleteMany({ _id: { $in: createdPrescriptionIds } });
+    await Appointment.deleteMany({ _id: { $in: createdAppointmentIds } });
     await Stock.deleteMany({ _id: { $in: createdStockIds } });
     await User.deleteMany({ _id: { $in: createdUserIds } });
     await closeServer(mockAiServer);
@@ -245,10 +258,23 @@ describe('Prescriptions, Offline OCR & Seeded Stock Matching', () => {
     assert.equal(json.data.medicines[0].unitPrice, 2);
   });
 
-  it('GET /api/prescriptions, GET /api/prescriptions/:id, POST /api/prescriptions enforce RBAC & ownership', async () => {
-    const fakeAppointmentId = new mongoose.Types.ObjectId();
+  it('GET /api/prescriptions, GET /api/prescriptions/:id, POST /api/prescriptions enforce RBAC, direct doctor creation & ownership', async () => {
+    const appointment = await Appointment.create({
+      patient: patientA.user._id,
+      doctor: doctorUser.user._id,
+      date: new Date(),
+      time: '10:30 AM',
+      symptoms: 'High fever'
+    });
+    createdAppointmentIds.push(appointment._id);
 
-    // Patient cannot create consultation prescription -> 403
+    // Pharmacist cannot enumerate all prescriptions -> 403
+    const pharmListRes = await fetch(`${apiBaseUrl}/api/prescriptions`, {
+      headers: { Authorization: `Bearer ${pharmacistUser.token}` }
+    });
+    assert.equal(pharmListRes.status, 403);
+
+    // Patient cannot create prescription -> 403
     const forbiddenCreate = await fetch(`${apiBaseUrl}/api/prescriptions`, {
       method: 'POST',
       headers: {
@@ -257,14 +283,50 @@ describe('Prescriptions, Offline OCR & Seeded Stock Matching', () => {
       },
       body: JSON.stringify({
         patientId: String(patientA.user._id),
-        appointmentId: String(fakeAppointmentId),
         diagnosis: 'Viral Fever',
         medicines: [{ name: 'Paracetamol', dosage: '500mg', quantity: 10 }]
       })
     });
     assert.equal(forbiddenCreate.status, 403);
 
-    // Doctor creates prescription -> 201
+    // Doctor creates direct prescription without appointmentId (HospitalDashboard flow) -> 201
+    const directRes = await fetch(`${apiBaseUrl}/api/prescriptions`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${doctorUser.token}`
+      },
+      body: JSON.stringify({
+        patient: String(patientA.user._id),
+        diagnosis: 'Acute Gastritis',
+        notes: 'Take after meals',
+        medicines: [{ name: 'Omeprazole', dosage: '20mg', frequency: 'OD', duration: '5 days', quantity: 5 }]
+      })
+    });
+    assert.equal(directRes.status, 201);
+    const directJson = await directRes.json();
+    assert.equal(directJson.success, true);
+    assert.equal(directJson.data.source, 'doctor_direct');
+    assert.equal(directJson.data.appointment, undefined);
+    createdPrescriptionIds.push(directJson.data._id);
+
+    // Other doctor cannot attach prescription to another doctor's appointment -> 403
+    const otherDocRes = await fetch(`${apiBaseUrl}/api/prescriptions`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${otherDoctorUser.token}`
+      },
+      body: JSON.stringify({
+        patientId: String(patientA.user._id),
+        appointmentId: String(appointment._id),
+        diagnosis: 'Viral Fever',
+        medicines: [{ name: 'Paracetamol', dosage: '500mg', quantity: 10 }]
+      })
+    });
+    assert.equal(otherDocRes.status, 403);
+
+    // Owning doctor creates consultation prescription with appointmentId -> 201
     const createRes = await fetch(`${apiBaseUrl}/api/prescriptions`, {
       method: 'POST',
       headers: {
@@ -273,13 +335,14 @@ describe('Prescriptions, Offline OCR & Seeded Stock Matching', () => {
       },
       body: JSON.stringify({
         patientId: String(patientA.user._id),
-        appointmentId: String(fakeAppointmentId),
+        appointmentId: String(appointment._id),
         diagnosis: 'Viral Fever',
         medicines: [{ name: 'Paracetamol', dosage: '500mg', quantity: 10 }]
       })
     });
     assert.equal(createRes.status, 201);
     const createdJson = await createRes.json();
+    assert.equal(createdJson.data.source, 'consultation');
     const rxId = createdJson.data._id;
     createdPrescriptionIds.push(rxId);
 

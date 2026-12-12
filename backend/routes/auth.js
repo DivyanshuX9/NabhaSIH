@@ -32,7 +32,6 @@ const serializeAuthUser = (user) => {
 // Register
 router.post('/register', async (req, res) => {
   try {
-    console.log('Registration data:', req.body);
     const { firstName, lastName, email, phone, password, role, village, age, gender, license, specialization, hospital, consultationFee, availableDays, selectedPharmacy } = req.body;
 
     // Check if user already exists
