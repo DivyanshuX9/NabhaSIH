@@ -16,6 +16,7 @@ export default function LoginPage() {
     role: ''
   });
   const [error, setError] = useState('');
+  const [showForgotHelp, setShowForgotHelp] = useState(false);
   const [loading, setLoading] = useState(false);
 
   const { login } = useAuth();
@@ -165,10 +166,23 @@ export default function LoginPage() {
                   <input type="checkbox" className="rounded border-border" />
                   <span>Remember me</span>
                 </label>
-                <Link to="/forgot-password" className="text-primary hover:underline">
+                <button
+                  type="button"
+                  onClick={() => setShowForgotHelp((prev) => !prev)}
+                  className="text-primary hover:underline font-medium"
+                >
                   Forgot password?
-                </Link>
+                </button>
               </div>
+
+              {showForgotHelp && (
+                <aside
+                  role="status"
+                  className="rounded-md border border-blue-200 bg-blue-50 px-3 py-2 text-xs text-blue-900"
+                >
+                  Contact your Nabha PHC clinic administrator or call the clinic helpline (108 / Nabha Civil Hospital desk) to reset your password.
+                </aside>
+              )}
 
               <Button type="submit" className="w-full" disabled={loading}>
                 <LogIn className="mr-2 h-4 w-4" />

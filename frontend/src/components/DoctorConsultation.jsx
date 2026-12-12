@@ -3,7 +3,7 @@ import { Card, CardContent, CardHeader, CardTitle } from './ui/Card';
 import { Button } from './ui/Button';
 import { Input } from './ui/Input';
 import { User, Send, X, Upload, Image } from 'lucide-react';
-import { onlinePrescriptionAPI, userAPI } from '../lib/api';
+import { onlinePrescriptionAPI, appointmentAPI } from '../lib/api';
 
 export const DoctorConsultation = ({ isOpen, onClose }) => {
   const [selectedDoctor, setSelectedDoctor] = useState('');
@@ -27,7 +27,7 @@ export const DoctorConsultation = ({ isOpen, onClose }) => {
 
   const fetchDoctors = async () => {
     try {
-      const response = await userAPI.getUsers({ role: 'doctor' });
+      const response = await appointmentAPI.getDoctors();
       const result = response.data;
       const data = result?.data || result;
       setDoctors(Array.isArray(data) ? data : []);

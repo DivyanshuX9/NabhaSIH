@@ -47,9 +47,9 @@ export default function PharmaciesPage() {
     try {
       const stockRes = await pharmacyAPI.getStockByPharmacy(pharmacyId);
       const stockData = stockRes.data;
-      if (stockData.success && Array.isArray(stockData.data) && stockData.data.length > 0) {
+      if (stockData.success && Array.isArray(stockData.data)) {
         setAvailableMedicines(mapStockItems(stockData.data));
-        return true;
+        return stockData.data.length > 0;
       }
     } catch (err) {
       console.error('Error fetching stock:', err);
@@ -62,12 +62,17 @@ export default function PharmaciesPage() {
       try {
         const pharmaciesRes = await pharmacyAPI.getPharmacies();
         const pharmaciesData = pharmaciesRes.data;
+        let defaultPharmacyId = '1';
         if (pharmaciesData.success && Array.isArray(pharmaciesData.data)) {
           setPharmacies(pharmaciesData.data);
+          if (pharmaciesData.data.length > 0) {
+            setSelectedPharmacy((prev) => prev || pharmaciesData.data[0]);
+            defaultPharmacyId = pharmaciesData.data[0]._id || '1';
+          }
         }
 
-        const loaded = await loadPharmacyStock('1');
-        if (!loaded) {
+        const loaded = await loadPharmacyStock(defaultPharmacyId);
+        if (!loaded && (!pharmaciesData?.data || pharmaciesData.data.length === 0)) {
           setAvailableMedicines([
             { _id: '1', name: 'Paracetamol 500mg', price: '₹2.50', unitPrice: 2.5, availability: 'In Stock', quantity: 100 },
             { _id: '2', name: 'Amoxicillin 250mg', price: '₹8.00', unitPrice: 8.0, availability: 'In Stock', quantity: 50 },
@@ -96,6 +101,7 @@ export default function PharmaciesPage() {
 
   const handleAddMedicine = (medicine) => {
     if (medicine.availability === 'Out of Stock' || medicine.unitPrice == null) return;
+    const activePharmacy = selectedPharmacy || pharmacies[0] || { _id: '1', name: 'Nabha Partner Pharmacy' };
     addToCart({
       _id: medicine._id,
       name: medicine.name,
@@ -103,8 +109,8 @@ export default function PharmaciesPage() {
       price: medicine.price,
       unitPrice: medicine.unitPrice,
       availability: medicine.availability,
-      pharmacyName: selectedPharmacy?.name,
-      pharmacyId: selectedPharmacy?._id,
+      pharmacyName: activePharmacy.name,
+      pharmacyId: activePharmacy._id,
       category: medicine.category,
       manufacturer: medicine.manufacturer,
     });

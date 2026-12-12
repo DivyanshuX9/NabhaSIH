@@ -18,7 +18,6 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '../components/ui/Tabs'
 import { Textarea } from '../components/ui/Textarea';
 import { Skeleton } from '../components/ui/Skeleton';
 import { DoctorAlerts } from '../components/DoctorAlerts';
-import { FloatingAlerts } from '../components/FloatingAlerts';
 import { DoctorQueue } from '../components/DoctorQueue';
 import { DoctorConsultationView } from '../components/DoctorConsultationView';
 import { DoctorSoapBrief } from '../components/DoctorSoapBrief';
@@ -43,6 +42,7 @@ export default function HospitalDashboard() {
   const [consultationsCount, setConsultationsCount] = useState(0);
   const [rxForm, setRxForm] = useState({
     patientId: '',
+    appointmentId: '',
     diagnosis: '',
     medicineName: '',
     dosage: '',
@@ -52,6 +52,7 @@ export default function HospitalDashboard() {
   });
   const [rxSubmitting, setRxSubmitting] = useState(false);
   const [rxMessage, setRxMessage] = useState('');
+  const [rxError, setRxError] = useState('');
   const [loadingPatients, setLoadingPatients] = useState(false);
   const [loading, setLoading] = useState(true);
   const socketRef = useRef(null);
@@ -192,16 +193,18 @@ export default function HospitalDashboard() {
 
   const handleCreatePrescription = async (e) => {
     e.preventDefault();
+    setRxMessage('');
+    setRxError('');
     if (!rxForm.patientId || !rxForm.diagnosis.trim() || !rxForm.medicineName.trim()) {
-      setRxMessage('Please select a patient, enter diagnosis, and add at least one medicine.');
+      setRxError('Please select a patient, enter diagnosis, and add at least one medicine.');
       return;
     }
 
     setRxSubmitting(true);
-    setRxMessage('');
     try {
       await prescriptionAPI.createPrescription({
         patient: rxForm.patientId,
+        appointmentId: rxForm.appointmentId || undefined,
         diagnosis: rxForm.diagnosis.trim(),
         notes: rxForm.notes.trim(),
         medicines: [
@@ -216,6 +219,7 @@ export default function HospitalDashboard() {
       setRxMessage('Prescription saved successfully.');
       setRxForm((prev) => ({
         ...prev,
+        appointmentId: '',
         diagnosis: '',
         medicineName: '',
         dosage: '',
@@ -225,7 +229,7 @@ export default function HospitalDashboard() {
       }));
       loadClinicalRecords();
     } catch (error) {
-      setRxMessage(error.response?.data?.message || 'Unable to create prescription.');
+      setRxError(error.response?.data?.message || 'Unable to create prescription.');
     } finally {
       setRxSubmitting(false);
     }
@@ -477,7 +481,16 @@ export default function HospitalDashboard() {
                       value={rxForm.notes}
                       onChange={(e) => setRxForm({ ...rxForm, notes: e.target.value })}
                     />
-                    {rxMessage && <p className="text-sm text-primary font-medium">{rxMessage}</p>}
+                    {rxMessage && (
+                      <p role="status" className="text-sm text-emerald-700 bg-emerald-50 border border-emerald-200 rounded px-3 py-2 font-medium">
+                        {rxMessage}
+                      </p>
+                    )}
+                    {rxError && (
+                      <p role="alert" className="text-sm text-red-700 bg-red-50 border border-red-200 rounded px-3 py-2 font-medium">
+                        {rxError}
+                      </p>
+                    )}
                     <Button type="submit" disabled={rxSubmitting} className="w-full">
                       {rxSubmitting ? 'Saving Prescription...' : 'Save Prescription'}
                     </Button>
@@ -574,8 +587,6 @@ export default function HospitalDashboard() {
           </TabsContent>
         </Tabs>
       </div>
-
-      {doctorId && <FloatingAlerts doctorId={doctorId} />}
     </div>
   );
 }
