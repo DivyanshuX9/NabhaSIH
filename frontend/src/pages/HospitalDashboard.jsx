@@ -1,7 +1,14 @@
-import React, { useState, useEffect, Suspense } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Navigation } from '../components/Navigation';
-import { videoCallAPI } from '../lib/api';
+import {
+  videoCallAPI,
+  appointmentAPI,
+  prescriptionAPI,
+  onlinePrescriptionAPI,
+  healthDataAPI,
+  SOCKET_URL,
+} from '../lib/api';
 import io from 'socket.io-client';
 import { Button } from '../components/ui/Button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../components/ui/Card';
@@ -9,52 +16,124 @@ import { Input } from '../components/ui/Input';
 import { Badge } from '../components/ui/Badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../components/ui/Tabs';
 import { Textarea } from '../components/ui/Textarea';
-import { Skeleton, ListSkeleton } from '../components/ui/Skeleton';
+import { Skeleton } from '../components/ui/Skeleton';
 import { DoctorAlerts } from '../components/DoctorAlerts';
 import { FloatingAlerts } from '../components/FloatingAlerts';
 import { DoctorQueue } from '../components/DoctorQueue';
 import { DoctorConsultationView } from '../components/DoctorConsultationView';
+import { DoctorSoapBrief } from '../components/DoctorSoapBrief';
 import {
-  Users, Calendar, FileText, Pill, Clock, Phone, Stethoscope,
-  CheckCircle, Plus, Search, Eye, Edit, Video
+  Users,
+  Calendar,
+  FileText,
+  Pill,
+  Stethoscope,
+  Video,
 } from 'lucide-react';
 
 export default function HospitalDashboard() {
   const [currentUser, setCurrentUser] = useState(null);
   const [patientPhone, setPatientPhone] = useState('');
   const [isStartingCall, setIsStartingCall] = useState(false);
-  const [socket, setSocket] = useState(null);
   const [availablePatients, setAvailablePatients] = useState([]);
+  const [recordPatients, setRecordPatients] = useState([]);
+  const [selectedRecordPatientId, setSelectedRecordPatientId] = useState('');
+  const [prescriptions, setPrescriptions] = useState([]);
+  const [appointmentsCount, setAppointmentsCount] = useState(0);
+  const [consultationsCount, setConsultationsCount] = useState(0);
+  const [rxForm, setRxForm] = useState({
+    patientId: '',
+    diagnosis: '',
+    medicineName: '',
+    dosage: '',
+    frequency: '',
+    duration: '',
+    notes: '',
+  });
+  const [rxSubmitting, setRxSubmitting] = useState(false);
+  const [rxMessage, setRxMessage] = useState('');
   const [loadingPatients, setLoadingPatients] = useState(false);
   const [loading, setLoading] = useState(true);
+  const socketRef = useRef(null);
   const navigate = useNavigate();
+
+  const loadPatients = async () => {
+    setLoadingPatients(true);
+    try {
+      const response = await videoCallAPI.getPatients();
+      setAvailablePatients(response.data?.patients || []);
+    } catch (error) {
+      console.error('Error loading patients:', error);
+    } finally {
+      setLoadingPatients(false);
+    }
+  };
+
+  const loadClinicalRecords = async () => {
+    try {
+      const [apptRes, rxRes, onlineRes, alertRes] = await Promise.all([
+        appointmentAPI.getAppointments().catch(() => ({ data: [] })),
+        prescriptionAPI.getPrescriptions().catch(() => ({ data: [] })),
+        onlinePrescriptionAPI.getDoctorConsultations().catch(() => ({ data: [] })),
+        healthDataAPI.getDoctorAlerts().catch(() => ({ data: { data: [] } })),
+      ]);
+
+      const appts = Array.isArray(apptRes.data) ? apptRes.data : [];
+      const rxList = Array.isArray(rxRes.data) ? rxRes.data : [];
+      const onlineList = Array.isArray(onlineRes.data) ? onlineRes.data : [];
+      const alertList = Array.isArray(alertRes.data?.data) ? alertRes.data.data : [];
+
+      setAppointmentsCount(appts.length);
+      setPrescriptions(rxList);
+      setConsultationsCount(onlineList.length);
+
+      const patientMap = new Map();
+      const addPatient = (p) => {
+        if (!p || !p._id) return;
+        if (!patientMap.has(p._id)) {
+          patientMap.set(p._id, {
+            id: p._id,
+            name: `${p.firstName || ''} ${p.lastName || ''}`.trim() || 'Patient',
+            phone: p.phone || '',
+            village: p.village || '',
+          });
+        }
+      };
+
+      appts.forEach((a) => addPatient(a.patient));
+      rxList.forEach((r) => addPatient(r.patient));
+      onlineList.forEach((c) => addPatient(c.patientId));
+      alertList.forEach((al) => addPatient(al.patient));
+
+      const uniquePatients = Array.from(patientMap.values());
+      setRecordPatients(uniquePatients);
+      if (uniquePatients.length > 0) {
+        setSelectedRecordPatientId((prev) => prev || uniquePatients[0].id);
+        setRxForm((prev) => (prev.patientId ? prev : { ...prev, patientId: uniquePatients[0].id }));
+      }
+    } catch (error) {
+      console.error('Error loading clinical records:', error);
+    }
+  };
 
   useEffect(() => {
     const initializeDashboard = async () => {
-      // Get current user from localStorage or context
       const user = JSON.parse(localStorage.getItem('user') || '{}');
       setCurrentUser(user);
-      
-      // Load available patients
-      await loadPatients();
-      
-      // Initialize socket for video calls
-      if (user.id || user._id) {
-        let socketUrl = import.meta.env.VITE_API_URL || 'https://nabhasih-1.onrender.com/api';
-        // Remove /api suffix for socket connection
-        socketUrl = socketUrl.replace('/api', '');
-        console.log('Socket URL:', socketUrl);
-        const newSocket = io(socketUrl);
-        setSocket(newSocket);
-        
-        const userId = user.id || user._id;
-        console.log('Doctor joining room:', `doctor_${userId}`);
-        
+
+      await Promise.all([loadPatients(), loadClinicalRecords()]);
+
+      const userId = user.id || user._id;
+      if (userId) {
+        const newSocket = io(SOCKET_URL, {
+          transports: ['websocket', 'polling'],
+        });
+        socketRef.current = newSocket;
+
         newSocket.on('connect', () => {
-          console.log('Doctor socket connected');
           newSocket.emit('joinDoctorRoom', userId);
         });
-        
+
         newSocket.on('callResponse', (data) => {
           if (data.response === 'accept') {
             localStorage.setItem('currentCallId', data.callId);
@@ -65,33 +144,31 @@ export default function HospitalDashboard() {
           setIsStartingCall(false);
         });
       }
-      
+
       setLoading(false);
     };
-    
+
     initializeDashboard();
-    
+
     return () => {
-      if (socket) {
-        socket.disconnect();
+      if (socketRef.current) {
+        socketRef.current.disconnect();
+        socketRef.current = null;
       }
     };
-  }, [navigate, socket]);
-  
+  }, [navigate]);
+
   const startVideoCall = async () => {
     if (!patientPhone.trim()) {
       alert('Please enter a patient phone number');
       return;
     }
-    
+
     setIsStartingCall(true);
-    console.log('Starting video call with patient:', patientPhone);
-    
     try {
       const response = await videoCallAPI.startCall(patientPhone.trim());
-      console.log('Video call response:', response);
       const data = response.data;
-      
+
       if (data.success) {
         localStorage.setItem('currentCallId', data.callId);
         alert(`Call initiated to ${data.patient.name}. Waiting for patient to accept...`);
@@ -100,15 +177,6 @@ export default function HospitalDashboard() {
         setIsStartingCall(false);
       }
     } catch (error) {
-      console.error('Error starting call:', error);
-      console.error('Error details:', {
-        status: error.response?.status,
-        statusText: error.response?.statusText,
-        data: error.response?.data,
-        url: error.config?.url,
-        method: error.config?.method
-      });
-      
       let errorMessage = 'Failed to start call';
       if (error.response?.status === 404) {
         errorMessage = 'Video call service not available. Please check your connection.';
@@ -117,110 +185,60 @@ export default function HospitalDashboard() {
       } else if (error.message) {
         errorMessage = error.message;
       }
-      
       alert(errorMessage);
       setIsStartingCall(false);
     }
   };
-  
-  const loadPatients = async () => {
-    setLoadingPatients(true);
+
+  const handleCreatePrescription = async (e) => {
+    e.preventDefault();
+    if (!rxForm.patientId || !rxForm.diagnosis.trim() || !rxForm.medicineName.trim()) {
+      setRxMessage('Please select a patient, enter diagnosis, and add at least one medicine.');
+      return;
+    }
+
+    setRxSubmitting(true);
+    setRxMessage('');
     try {
-      const response = await fetch(`${import.meta.env.VITE_API_URL || 'https://nabhasih-1.onrender.com/api'}/video-calls/patients`, {
-        headers: {
-          'Authorization': `Bearer ${localStorage.getItem('token')}`
-        }
+      await prescriptionAPI.createPrescription({
+        patient: rxForm.patientId,
+        diagnosis: rxForm.diagnosis.trim(),
+        notes: rxForm.notes.trim(),
+        medicines: [
+          {
+            name: rxForm.medicineName.trim(),
+            dosage: rxForm.dosage.trim() || '500mg',
+            frequency: rxForm.frequency.trim() || 'Twice daily',
+            duration: rxForm.duration.trim() || '5 days',
+          },
+        ],
       });
-      
-      if (response.ok) {
-        const data = await response.json();
-        setAvailablePatients(data.patients || []);
-      } else {
-        console.error('Failed to load patients');
-      }
+      setRxMessage('Prescription saved successfully.');
+      setRxForm((prev) => ({
+        ...prev,
+        diagnosis: '',
+        medicineName: '',
+        dosage: '',
+        frequency: '',
+        duration: '',
+        notes: '',
+      }));
+      loadClinicalRecords();
     } catch (error) {
-      console.error('Error loading patients:', error);
+      setRxMessage(error.response?.data?.message || 'Unable to create prescription.');
+    } finally {
+      setRxSubmitting(false);
     }
-    setLoadingPatients(false);
   };
+
   const stats = [
-    { title: "Today's Patients", value: "42", change: "+8%", icon: Users },
-    { title: "Appointments", value: "28", change: "+12%", icon: Calendar },
-    { title: "Consultations", value: "35", change: "+5%", icon: Stethoscope },
-    { title: "Prescriptions", value: "31", change: "+15%", icon: Pill },
+    { title: 'Known Patients', value: String(recordPatients.length || availablePatients.length), icon: Users },
+    { title: 'Appointments', value: String(appointmentsCount), icon: Calendar },
+    { title: 'Online Consults', value: String(consultationsCount), icon: Stethoscope },
+    { title: 'Prescriptions', value: String(prescriptions.length), icon: Pill },
   ];
 
-  const patientQueue = [
-    {
-      id: 1,
-      name: "Rajesh Kumar",
-      age: 45,
-      gender: "Male",
-      phone: "+91 98765 43210",
-      village: "Kheri",
-      appointmentTime: "10:00 AM",
-      symptoms: "Fever, headache, body pain",
-      status: "waiting",
-      priority: "normal",
-    },
-    {
-      id: 2,
-      name: "Priya Sharma",
-      age: 32,
-      gender: "Female",
-      phone: "+91 98765 43211",
-      village: "Nabha",
-      appointmentTime: "10:30 AM",
-      symptoms: "Chest pain, breathing difficulty",
-      status: "in-consultation",
-      priority: "urgent",
-    },
-  ];
-
-  const recentConsultations = [
-    {
-      id: 1,
-      patient: "Manjeet Kaur",
-      age: 38,
-      date: "2024-01-15",
-      diagnosis: "Hypertension",
-      prescription: "Amlodipine 5mg, Lifestyle changes",
-      followUp: "2024-02-15",
-    },
-    {
-      id: 2,
-      patient: "Sukhdev Singh",
-      age: 55,
-      date: "2024-01-14",
-      diagnosis: "Type 2 Diabetes",
-      prescription: "Metformin 500mg, Diet control",
-      followUp: "2024-02-14",
-    },
-  ];
-
-  const getStatusColor = (status) => {
-    switch (status) {
-      case "waiting":
-        return "bg-yellow-100 text-yellow-800";
-      case "in-consultation":
-        return "bg-blue-100 text-blue-800";
-      case "completed":
-        return "bg-green-100 text-green-800";
-      default:
-        return "bg-gray-100 text-gray-800";
-    }
-  };
-
-  const getPriorityColor = (priority) => {
-    switch (priority) {
-      case "urgent":
-        return "bg-red-100 text-red-800";
-      case "normal":
-        return "bg-green-100 text-green-800";
-      default:
-        return "bg-gray-100 text-gray-800";
-    }
-  };
+  const doctorId = currentUser?.id || currentUser?._id;
 
   if (loading) {
     return (
@@ -235,30 +253,12 @@ export default function HospitalDashboard() {
             {Array.from({ length: 4 }).map((_, i) => (
               <Card key={i}>
                 <CardContent className="p-6">
-                  <div className="flex items-center justify-between">
-                    <div className="space-y-2">
-                      <Skeleton className="h-4 w-24" />
-                      <Skeleton className="h-8 w-16" />
-                      <Skeleton className="h-3 w-20" />
-                    </div>
-                    <Skeleton className="h-8 w-8" />
-                  </div>
+                  <Skeleton className="h-16 w-full" />
                 </CardContent>
               </Card>
             ))}
           </div>
-          <div className="space-y-6">
-            <Skeleton className="h-10 w-full" />
-            <Card>
-              <CardHeader>
-                <Skeleton className="h-6 w-32" />
-                <Skeleton className="h-4 w-48" />
-              </CardHeader>
-              <CardContent>
-                <Skeleton className="h-64 w-full" />
-              </CardContent>
-            </Card>
-          </div>
+          <Skeleton className="h-64 w-full" />
         </div>
       </div>
     );
@@ -269,11 +269,16 @@ export default function HospitalDashboard() {
       <Navigation />
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        <div className="mb-8">
-          <h1 className="text-3xl font-bold mb-2">Hospital Staff Dashboard</h1>
-          <p className="text-muted-foreground">
-            Manage patient consultations and medical records - Nabha Civil Hospital
-          </p>
+        <div className="mb-8 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+          <div>
+            <h1 className="text-3xl font-bold mb-2">Hospital &amp; Doctor Dashboard</h1>
+            <p className="text-muted-foreground">
+              Manage patient consultations, AI SOAP briefs, and prescriptions — Nabha Civil Hospital
+            </p>
+          </div>
+          <Button variant="outline" onClick={() => navigate('/doctor-consultations')}>
+            Open Online Consultations
+          </Button>
         </div>
 
         <div className="grid md:grid-cols-4 gap-6 mb-8">
@@ -284,7 +289,6 @@ export default function HospitalDashboard() {
                   <div>
                     <p className="text-sm text-muted-foreground">{stat.title}</p>
                     <p className="text-2xl font-bold">{stat.value}</p>
-                    <p className="text-xs text-green-600">{stat.change} from yesterday</p>
                   </div>
                   <stat.icon className="h-8 w-8 text-primary" />
                 </div>
@@ -298,8 +302,8 @@ export default function HospitalDashboard() {
             <TabsTrigger value="queue">Patient Queue</TabsTrigger>
             <TabsTrigger value="video-call">Video Call</TabsTrigger>
             <TabsTrigger value="consultations">Consultations</TabsTrigger>
-            <TabsTrigger value="prescriptions">Prescriptions</TabsTrigger> 
-            <TabsTrigger value="records">Medical Records</TabsTrigger>
+            <TabsTrigger value="prescriptions">Prescriptions</TabsTrigger>
+            <TabsTrigger value="records">Medical Records &amp; SOAP</TabsTrigger>
           </TabsList>
 
           <TabsContent value="video-call">
@@ -307,7 +311,9 @@ export default function HospitalDashboard() {
               <Card>
                 <CardHeader>
                   <CardTitle>Start Video Call</CardTitle>
-                  <CardDescription>Enter patient's phone number to initiate a video consultation</CardDescription>
+                  <CardDescription>
+                    Enter patient&apos;s phone number to initiate a video consultation
+                  </CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-4">
                   <div>
@@ -321,7 +327,7 @@ export default function HospitalDashboard() {
                       Enter 10-digit phone number without country code
                     </p>
                   </div>
-                  <Button 
+                  <Button
                     onClick={startVideoCall}
                     disabled={!patientPhone || isStartingCall}
                     className="w-full"
@@ -331,7 +337,7 @@ export default function HospitalDashboard() {
                   </Button>
                 </CardContent>
               </Card>
-              
+
               <Card>
                 <CardHeader>
                   <div className="flex items-center justify-between">
@@ -339,8 +345,8 @@ export default function HospitalDashboard() {
                       <CardTitle>Available Patients</CardTitle>
                       <CardDescription>Click on a patient to use their phone number</CardDescription>
                     </div>
-                    <Button 
-                      size="sm" 
+                    <Button
+                      size="sm"
                       variant="outline"
                       onClick={loadPatients}
                       disabled={loadingPatients}
@@ -353,11 +359,13 @@ export default function HospitalDashboard() {
                   <div className="space-y-2 max-h-64 overflow-y-auto">
                     {availablePatients.length === 0 ? (
                       <p className="text-sm text-muted-foreground text-center py-4">
-                        {loadingPatients ? 'Loading patients...' : 'No patients found. Click Refresh to load.'}
+                        {loadingPatients
+                          ? 'Loading patients...'
+                          : 'No patients found. Click Refresh to load.'}
                       </p>
                     ) : (
                       availablePatients.map((patient, index) => (
-                        <div 
+                        <div
                           key={index}
                           className="p-2 border rounded cursor-pointer hover:bg-muted transition-colors"
                           onClick={() => setPatientPhone(patient.phone)}
@@ -384,41 +392,190 @@ export default function HospitalDashboard() {
           </TabsContent>
 
           <TabsContent value="prescriptions">
-            <Card>
-              <CardHeader>
-                <CardTitle>Prescribe Medicine</CardTitle>
-                <CardDescription>Manage and send prescriptions to pharmacies</CardDescription>
-              </CardHeader>
-              <CardContent>
-                <div className="text-center py-8">
-                  <Pill className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
-                  <p className="text-muted-foreground">Prescription management features coming soon</p>
-                </div>
-              </CardContent>
-            </Card>
+            <div className="grid lg:grid-cols-2 gap-6">
+              <Card>
+                <CardHeader>
+                  <CardTitle className="flex items-center gap-2">
+                    <Pill className="h-5 w-5 text-primary" />
+                    Create Prescription
+                  </CardTitle>
+                  <CardDescription>Issue a prescription linked to a patient record</CardDescription>
+                </CardHeader>
+                <CardContent>
+                  <form onSubmit={handleCreatePrescription} className="space-y-3">
+                    <div>
+                      <label htmlFor="rx-patient" className="text-sm font-medium block mb-1">
+                        Patient
+                      </label>
+                      <select
+                        id="rx-patient"
+                        value={rxForm.patientId}
+                        onChange={(e) => setRxForm({ ...rxForm, patientId: e.target.value })}
+                        className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+                        required
+                      >
+                        <option value="">Select patient...</option>
+                        {recordPatients.map((p) => (
+                          <option key={p.id} value={p.id}>
+                            {p.name} {p.village ? `(${p.village})` : ''}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                    <div>
+                      <label htmlFor="rx-diagnosis" className="text-sm font-medium block mb-1">
+                        Diagnosis
+                      </label>
+                      <Input
+                        id="rx-diagnosis"
+                        placeholder="e.g., Acute Viral Fever"
+                        value={rxForm.diagnosis}
+                        onChange={(e) => setRxForm({ ...rxForm, diagnosis: e.target.value })}
+                        required
+                      />
+                    </div>
+                    <div className="grid grid-cols-2 gap-2">
+                      <div>
+                        <label htmlFor="rx-med" className="text-sm font-medium block mb-1">
+                          Medicine
+                        </label>
+                        <Input
+                          id="rx-med"
+                          placeholder="e.g., Paracetamol"
+                          value={rxForm.medicineName}
+                          onChange={(e) => setRxForm({ ...rxForm, medicineName: e.target.value })}
+                          required
+                        />
+                      </div>
+                      <div>
+                        <label htmlFor="rx-dosage" className="text-sm font-medium block mb-1">
+                          Dosage
+                        </label>
+                        <Input
+                          id="rx-dosage"
+                          placeholder="e.g., 500mg"
+                          value={rxForm.dosage}
+                          onChange={(e) => setRxForm({ ...rxForm, dosage: e.target.value })}
+                        />
+                      </div>
+                    </div>
+                    <div className="grid grid-cols-2 gap-2">
+                      <Input
+                        placeholder="Frequency (e.g., Twice daily)"
+                        value={rxForm.frequency}
+                        onChange={(e) => setRxForm({ ...rxForm, frequency: e.target.value })}
+                      />
+                      <Input
+                        placeholder="Duration (e.g., 5 days)"
+                        value={rxForm.duration}
+                        onChange={(e) => setRxForm({ ...rxForm, duration: e.target.value })}
+                      />
+                    </div>
+                    <Textarea
+                      rows={2}
+                      placeholder="Additional instructions or notes..."
+                      value={rxForm.notes}
+                      onChange={(e) => setRxForm({ ...rxForm, notes: e.target.value })}
+                    />
+                    {rxMessage && <p className="text-sm text-primary font-medium">{rxMessage}</p>}
+                    <Button type="submit" disabled={rxSubmitting} className="w-full">
+                      {rxSubmitting ? 'Saving Prescription...' : 'Save Prescription'}
+                    </Button>
+                  </form>
+                </CardContent>
+              </Card>
+
+              <Card>
+                <CardHeader>
+                  <CardTitle>Recent Prescriptions ({prescriptions.length})</CardTitle>
+                  <CardDescription>Latest prescriptions issued or uploaded</CardDescription>
+                </CardHeader>
+                <CardContent className="space-y-3 max-h-[420px] overflow-y-auto">
+                  {prescriptions.length === 0 ? (
+                    <p className="text-sm text-muted-foreground text-center py-6">
+                      No prescriptions found yet.
+                    </p>
+                  ) : (
+                    prescriptions.map((rx) => (
+                      <div key={rx._id} className="p-3 border rounded-lg space-y-1">
+                        <div className="flex items-center justify-between">
+                          <span className="font-medium text-sm">
+                            {rx.patient?.firstName} {rx.patient?.lastName}
+                          </span>
+                          <Badge variant="outline">{rx.status || 'active'}</Badge>
+                        </div>
+                        <p className="text-xs text-muted-foreground">
+                          Diagnosis: {rx.diagnosis || 'N/A'} •{' '}
+                          {new Date(rx.createdAt).toLocaleDateString()}
+                        </p>
+                        <ul className="text-xs text-slate-700 list-disc list-inside">
+                          {rx.medicines?.map((m, idx) => (
+                            <li key={idx}>
+                              {m.name} {m.dosage ? `(${m.dosage})` : ''}
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    ))
+                  )}
+                </CardContent>
+              </Card>
+            </div>
           </TabsContent>
 
-          <TabsContent value="records">
+          <TabsContent value="records" className="space-y-6">
             <Card>
               <CardHeader>
-                <CardTitle>Medical Records</CardTitle>
-                <CardDescription>Access and manage patient medical history</CardDescription>
+                <CardTitle className="flex items-center gap-2">
+                  <FileText className="h-5 w-5 text-primary" />
+                  Patient Medical Records &amp; AI SOAP Brief
+                </CardTitle>
+                <CardDescription>
+                  Select a patient to review synthesized vitals, prescriptions, consultations, and clinical guidelines
+                </CardDescription>
               </CardHeader>
-              <CardContent>
-                <div className="text-center py-8">
-                  <FileText className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
-                  <p className="text-muted-foreground">Medical records system coming soon</p>
+              <CardContent className="space-y-4">
+                <div className="flex flex-col sm:flex-row gap-3 sm:items-center">
+                  <label htmlFor="records-patient-select" className="text-sm font-medium">
+                    Select Patient:
+                  </label>
+                  <select
+                    id="records-patient-select"
+                    value={selectedRecordPatientId}
+                    onChange={(e) => setSelectedRecordPatientId(e.target.value)}
+                    className="flex h-10 w-full sm:max-w-sm rounded-md border border-input bg-background px-3 py-2 text-sm"
+                  >
+                    <option value="">Choose a patient...</option>
+                    {recordPatients.map((p) => (
+                      <option key={p.id} value={p.id}>
+                        {p.name} {p.phone ? `• ${p.phone}` : ''}
+                      </option>
+                    ))}
+                  </select>
                 </div>
+
+                {selectedRecordPatientId ? (
+                  <DoctorSoapBrief
+                    inline={true}
+                    patientId={selectedRecordPatientId}
+                    patientName={
+                      recordPatients.find((p) => p.id === selectedRecordPatientId)?.name || ''
+                    }
+                  />
+                ) : (
+                  <p className="text-sm text-muted-foreground py-4">
+                    No patient records available yet. Booked appointments or consultations will populate patients here.
+                  </p>
+                )}
               </CardContent>
             </Card>
+
+            {doctorId && <DoctorAlerts doctorId={doctorId} />}
           </TabsContent>
         </Tabs>
       </div>
-      
-      {/* Floating Alerts for all doctors */}
-      {currentUser && currentUser._id && (
-        <FloatingAlerts doctorId={currentUser._id} />
-      )}
+
+      {doctorId && <FloatingAlerts doctorId={doctorId} />}
     </div>
   );
 }

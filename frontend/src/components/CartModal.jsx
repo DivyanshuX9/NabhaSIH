@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { useCart } from '../context/CartContext';
+import { useCart, resolveUnitPrice } from '../context/CartContext';
 import { Button } from './ui/Button';
 import { X, Plus, Minus, ShoppingCart, Trash2 } from 'lucide-react';
 import api from '../lib/api';
@@ -63,25 +63,6 @@ export const CartModal = () => {
         return;
       }
       
-      const orderPayload = {
-        orderType: 'patient',
-        items: validItems.map(item => ({
-          medicineName: item.name || item.medicineName,
-          quantity: item.quantity || 1,
-          unitPrice: item.unitPrice || parseFloat((item.price || '0').replace('₹', '')),
-          totalPrice: (item.unitPrice || parseFloat((item.price || '0').replace('₹', ''))) * (item.quantity || 1)
-        })),
-        customerInfo: {
-          name: orderData.name,
-          phone: orderData.phone,
-          address: orderData.address
-        },
-        deliveryType: 'delivery',
-        deliveryAddress: orderData.address,
-        coordinates: orderData.coordinates || { lat: 30.7046, lng: 76.1512 },
-        orderedBy: '68ccf820249ad6de413eab2f'
-      };
-
       // Check if user is logged in
       const token = localStorage.getItem('token');
       if (!token) {
@@ -93,7 +74,7 @@ export const CartModal = () => {
         medicines: validItems.map(item => ({
           name: item.name || item.medicineName,
           quantity: item.quantity || 1,
-          price: item.unitPrice || parseFloat((item.price || '0').replace('₹', ''))
+          price: resolveUnitPrice(item)
         })),
         deliveryAddress: orderData.address,
         totalAmount: getCartTotal()
@@ -175,7 +156,7 @@ export const CartModal = () => {
                         
                         <div className="text-right">
                           <p className="font-medium">
-                            ₹{((item.unitPrice || parseFloat((item.price || '0').replace('₹', ''))) * (item.quantity || 1)).toFixed(2)}
+                            ₹{(resolveUnitPrice(item) * (item.quantity || 1)).toFixed(2)}
                           </p>
                         </div>
                         
@@ -222,7 +203,7 @@ export const CartModal = () => {
                   {cartItems.filter(item => item && (item.name || item.medicineName)).map((item, index) => (
                     <div key={item.name || item.medicineName || index} className="flex justify-between text-sm mb-1">
                       <span>{item.name || item.medicineName} x{item.quantity || 1}</span>
-                      <span>₹{((item.unitPrice || parseFloat((item.price || '0').replace('₹', ''))) * (item.quantity || 1)).toFixed(2)}</span>
+                      <span>₹{(resolveUnitPrice(item) * (item.quantity || 1)).toFixed(2)}</span>
                     </div>
                   ))}
                   <div className="border-t pt-2 mt-2 font-semibold">

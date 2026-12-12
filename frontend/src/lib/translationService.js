@@ -57,7 +57,7 @@ class TranslationService {
         if (!text || text.trim().length < 2) continue;
         
         // Skip numbers, emails, URLs, and special characters
-        if (text.match(/^[0-9+\-\s\(\)\.@\/]+$/) || 
+        if (text.match(/^[0-9+\-\s().@/]+$/) || 
             text.includes('@') || 
             text.startsWith('http') ||
             text.startsWith('tel:')) continue;

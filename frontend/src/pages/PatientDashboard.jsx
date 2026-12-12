@@ -1,45 +1,106 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { Navigation } from '../components/Navigation';
 import { Button } from '../components/ui/Button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../components/ui/Card';
 import { Badge } from '../components/ui/Badge';
-import { appointmentAPI, prescriptionAPI } from '../lib/api';
-import { Calendar, Clock, User, FileText, Pill, Phone, Plus, Eye } from 'lucide-react';
+import { HealthChatbot } from '../components/HealthChatbot';
+import { PrescriptionUpload } from '../components/PrescriptionUpload';
+import { DoctorConsultation } from '../components/DoctorConsultation';
+import { CartModal } from '../components/CartModal';
+import { useAuth } from '../context/AuthContext';
+import {
+  appointmentAPI,
+  prescriptionAPI,
+  onlinePrescriptionAPI,
+  healthDataAPI,
+} from '../lib/api';
+import {
+  Calendar,
+  Clock,
+  User,
+  FileText,
+  Pill,
+  Phone,
+  Plus,
+  Eye,
+  MessageCircle,
+  Upload,
+  X,
+} from 'lucide-react';
+
+function VitalIndicatorSvg({ abnormal }) {
+  return (
+    <svg
+      width="16"
+      height="16"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2.5"
+      className={abnormal ? 'text-red-600 shrink-0' : 'text-emerald-600 shrink-0'}
+      aria-hidden="true"
+    >
+      {abnormal ? (
+        <>
+          <circle cx="12" cy="12" r="9" />
+          <line x1="12" y1="8" x2="12" y2="12" />
+          <line x1="12" y1="16" x2="12.01" y2="16" />
+        </>
+      ) : (
+        <polyline points="22 12 18 12 15 21 9 3 6 12 2 12" />
+      )}
+    </svg>
+  );
+}
 
 export default function PatientDashboard() {
+  const { user } = useAuth();
   const [appointments, setAppointments] = useState([]);
   const [prescriptions, setPrescriptions] = useState([]);
+  const [consultations, setConsultations] = useState([]);
+  const [vitals, setVitals] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [modalOpen, setModalOpen] = useState(false);
+  const [chatbotOpen, setChatbotOpen] = useState(false);
+  const [uploadOpen, setUploadOpen] = useState(false);
+  const [consultationOpen, setConsultationOpen] = useState(false);
+  const [selectedPrescription, setSelectedPrescription] = useState(null);
   const { t } = useTranslation('patient');
   const navigate = useNavigate();
 
-  useEffect(() => {
-    const fetchData = async () => {
-      try {
-        const [appointmentsRes, prescriptionsRes] = await Promise.all([
-          appointmentAPI.getAppointments(),
-          prescriptionAPI.getPrescriptions()
-        ]);
-        
-        setAppointments(appointmentsRes.data);
-        setPrescriptions(prescriptionsRes.data);
-      } catch (error) {
-        console.error('Error fetching data:', error);
-      } finally {
-        setLoading(false);
-      }
-    };
+  const patientId = user?.id || user?._id || JSON.parse(localStorage.getItem('user') || '{}')?.id || JSON.parse(localStorage.getItem('user') || '{}')?._id;
 
+  const fetchData = useCallback(async () => {
+    try {
+      const [appointmentsRes, prescriptionsRes, consultationsRes, vitalsRes] = await Promise.all([
+        appointmentAPI.getAppointments().catch(() => ({ data: [] })),
+        prescriptionAPI.getPrescriptions().catch(() => ({ data: [] })),
+        onlinePrescriptionAPI.getPatientConsultations().catch(() => ({ data: [] })),
+        patientId ? healthDataAPI.getPatientVitals(patientId).catch(() => ({ data: { data: [] } })) : Promise.resolve({ data: { data: [] } }),
+      ]);
+
+      setAppointments(Array.isArray(appointmentsRes.data) ? appointmentsRes.data : []);
+      setPrescriptions(Array.isArray(prescriptionsRes.data) ? prescriptionsRes.data : []);
+      setConsultations(Array.isArray(consultationsRes.data) ? consultationsRes.data : []);
+      setVitals(Array.isArray(vitalsRes.data?.data) ? vitalsRes.data.data : []);
+    } catch (error) {
+      console.error('Error fetching dashboard data:', error);
+    } finally {
+      setLoading(false);
+    }
+  }, [patientId]);
+
+  useEffect(() => {
     fetchData();
-  }, []);
+  }, [fetchData]);
 
   const getStatusColor = (status) => {
     switch (status) {
       case 'scheduled':
         return 'bg-blue-100 text-blue-800';
+      case 'in-progress':
+        return 'bg-purple-100 text-purple-800';
       case 'completed':
         return 'bg-green-100 text-green-800';
       case 'active':
@@ -49,65 +110,36 @@ export default function PatientDashboard() {
     }
   };
 
-  const AppointmentModal = ({ isOpen, onClose }) => {
-  if (!isOpen) return null;
-
-  const handleModalContentClick = (e) => {
-    e.stopPropagation();
+  const handleDownloadRecords = () => {
+    const payload = {
+      exportedAt: new Date().toISOString(),
+      patient: {
+        name: user?.name || `${user?.firstName || ''} ${user?.lastName || ''}`.trim(),
+        village: user?.village,
+      },
+      latestVitals: vitals[0] || null,
+      appointments,
+      prescriptions,
+      onlineConsultations: consultations,
+    };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `nabha-health-records-${new Date().toISOString().slice(0, 10)}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
   };
 
-  return (
-    <div 
-      className="fixed inset-0 bg-black bg-opacity-60 z-50 flex justify-center items-center p-4 transition-opacity duration-300"
-      onClick={onClose}
-    >
-      <div 
-        className="bg-white dark:bg-gray-800 rounded-xl shadow-2xl w-full max-w-lg transform transition-all duration-300"
-        onClick={handleModalContentClick}
-      >
-        <div className="flex items-center justify-between p-5 border-b border-gray-200 dark:border-gray-700">
-          <h3 className="text-xl font-semibold text-gray-900 dark:text-white">
-            {t('modal.bookNewAppointment')}
-          </h3>
-          <button onClick={onClose} className="text-gray-400 hover:text-gray-600 dark:hover:text-white">
-            <svg className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" /></svg>
-          </button>
-        </div>
-
-        <div className="p-6">
-          <form className="space-y-4">
-            <div>
-              <label htmlFor="patientName" className="block mb-2 text-sm font-medium text-left text-gray-700 dark:text-gray-300">{t('modal.patientName')}</label>
-              <input type="text" id="patientName" className="w-full p-2.5 bg-gray-50 border border-gray-300 text-gray-900 rounded-lg focus:ring-blue-500 focus:border-blue-500 dark:bg-gray-700 dark:border-gray-600 dark:placeholder-gray-400 dark:text-white" placeholder={t('modal.patientNamePlaceholder')} />
-            </div>
-            <div>
-              <label htmlFor="doctor" className="block mb-2 text-sm font-medium text-left text-gray-700 dark:text-gray-300">{t('modal.doctor')}</label>
-              <select id="doctor" className="w-full p-2.5 bg-gray-50 border border-gray-300 text-gray-900 rounded-lg focus:ring-blue-500 focus:border-blue-500 dark:bg-gray-700 dark:border-gray-600 dark:text-white">
-                <option>{t('modal.selectDoctor')}</option>
-                <option>Dr. Anjali Sharma</option>
-                <option>Dr. Vikram Gupta</option>
-                <option>Dr. Priya Singh</option>
-              </select>
-            </div>
-            <div>
-              <label htmlFor="appointmentDate" className="block mb-2 text-sm font-medium text-left text-gray-700 dark:text-gray-300">{t('modal.date')}</label>
-              <input type="date" id="appointmentDate" className="w-full p-2.5 bg-gray-50 border border-gray-300 text-gray-900 rounded-lg focus:ring-blue-500 focus:border-blue-500 dark:bg-gray-700 dark:border-gray-600 dark:text-white" />
-            </div>
-          </form>
-        </div>
-
-        <div className="flex items-center justify-end p-5 border-t border-gray-200 dark:border-gray-700 space-x-3">
-          <button onClick={onClose} className="px-4 py-2 text-sm font-medium text-gray-700 bg-gray-100 hover:bg-gray-200 rounded-lg dark:bg-gray-700 dark:text-gray-300 dark:hover:bg-gray-600">
-            {t('modal.cancel')}
-          </button>
-          <button onClick={onClose} className="px-4 py-2 text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 rounded-lg">
-            {t('modal.confirmAppointment')}
-          </button>
-        </div>
-      </div>
-    </div>
-  );
-};
+  const latestVitals = vitals[0] || null;
+  const hrAbnormal = latestVitals?.heartRate != null && (latestVitals.heartRate > 120 || latestVitals.heartRate < 45);
+  const tempAbnormal = latestVitals?.temperature != null && latestVitals.temperature > 100.4;
+  const spo2Abnormal = latestVitals?.oxygenSaturation != null && latestVitals.oxygenSaturation < 90;
+  const bpAbnormal =
+    latestVitals?.bloodPressure &&
+    (latestVitals.bloodPressure.systolic > 140 ||
+      latestVitals.bloodPressure.systolic < 85 ||
+      latestVitals.bloodPressure.diastolic > 90);
 
   if (loading) {
     return (
@@ -120,80 +152,189 @@ export default function PatientDashboard() {
     );
   }
 
-  const handleNavigateToPharmacy = () =>{
-    navigate('/pharmacies')
-  };
-
   return (
     <div className="min-h-screen bg-background">
       <Navigation />
 
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        <div className="mb-8">
+      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <header className="mb-8">
           <h1 className="text-3xl font-bold mb-2">{t('dashboard.title')}</h1>
-          <p className="text-muted-foreground">
-            {t('dashboard.subtitle')}
-          </p>
-        </div>
+          <p className="text-muted-foreground">{t('dashboard.subtitle')}</p>
+        </header>
 
-        <div className="grid md:grid-cols-3 gap-6 mb-8">
-          <Card className="hover:shadow-lg transition-shadow cursor-pointer">
-            <CardHeader className="text-center">
-              <Plus className="h-8 w-8 text-primary mx-auto mb-2" />
-              <CardTitle className="text-lg">{t('dashboard.bookAppointment')}</CardTitle>
+        {/* Primary Quick Actions */}
+        <section aria-label="Quick Actions" className="grid sm:grid-cols-2 lg:grid-cols-4 gap-5 mb-8">
+          <Card className="hover:shadow-md transition-shadow">
+            <CardHeader className="pb-2">
+              <CardTitle className="text-base flex items-center gap-2">
+                <MessageCircle className="h-5 w-5 text-primary" />
+                AI Symptom Triage
+              </CardTitle>
+              <CardDescription>EN / हिंदी / ਪੰਜਾਬੀ guidance</CardDescription>
             </CardHeader>
-            <CardContent className="text-center">
-              <Button className="w-full">{t('dashboard.bookNewConsultation')}</Button>
-            </CardContent>
-          </Card>
-
-          <Card className="hover:shadow-lg transition-shadow cursor-pointer">
-            <CardHeader className="text-center">
-              <Phone className="h-8 w-8 text-primary mx-auto mb-2" />
-              <CardTitle className="text-lg">{t('dashboard.emergencyContact')}</CardTitle>
-            </CardHeader>
-            <CardContent className="text-center">
-              <Button variant="destructive" className="w-full">
-                {t('dashboard.callEmergency')}
+            <CardContent className="space-y-2">
+              <Button className="w-full" onClick={() => setChatbotOpen(true)}>
+                Start AI Triage Chat
+              </Button>
+              <Button variant="outline" className="w-full" onClick={() => setConsultationOpen(true)}>
+                Consult Doctor Online
               </Button>
             </CardContent>
           </Card>
 
-          <Card className="hover:shadow-lg transition-shadow cursor-pointer">
-            <CardHeader className="text-center">
-              <Pill className="h-8 w-8 text-primary mx-auto mb-2" />
-              <CardTitle className="text-lg">{t('dashboard.orderMedicine')}</CardTitle>
+          <Card className="hover:shadow-md transition-shadow">
+            <CardHeader className="pb-2">
+              <CardTitle className="text-base flex items-center gap-2">
+                <Upload className="h-5 w-5 text-primary" />
+                Prescription &amp; Stock
+              </CardTitle>
+              <CardDescription>Scan Rx &amp; check live Nabha stock</CardDescription>
             </CardHeader>
-            <CardContent className="text-center">
-              <Button variant="outline" className="w-full mb-2" onClick={handleNavigateToPharmacy}>
+            <CardContent className="space-y-2">
+              <Button className="w-full" onClick={() => setUploadOpen(true)}>
+                Upload Prescription
+              </Button>
+              <Button variant="outline" className="w-full" onClick={() => navigate('/pharmacies')}>
                 {t('dashboard.orderFromPharmacy')}
               </Button>
-              <p className="text-xs text-muted-foreground">
-                Browse medicines, check stock, and place orders
-              </p>
             </CardContent>
           </Card>
-        </div>
 
+          <Card className="hover:shadow-md transition-shadow">
+            <CardHeader className="pb-2">
+              <CardTitle className="text-base flex items-center gap-2">
+                <Plus className="h-5 w-5 text-primary" />
+                {t('dashboard.bookAppointment')}
+              </CardTitle>
+              <CardDescription>Video or in-person clinic visit</CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-2">
+              <Button className="w-full" onClick={() => navigate('/consultations')}>
+                {t('dashboard.bookNewConsultation')}
+              </Button>
+              <Button variant="outline" className="w-full" onClick={() => navigate('/hospitals')}>
+                Find Nabha Hospitals
+              </Button>
+            </CardContent>
+          </Card>
+
+          <Card className="border-red-200 bg-red-50/40 hover:shadow-md transition-shadow">
+            <CardHeader className="pb-2">
+              <CardTitle className="text-base flex items-center gap-2 text-red-700">
+                <Phone className="h-5 w-5" />
+                {t('dashboard.emergencyContact')}
+              </CardTitle>
+              <CardDescription>24/7 Punjab Ambulance Helpline</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <Button variant="destructive" className="w-full" asChild>
+                <a href="tel:108">
+                  <Phone className="h-4 w-4 mr-2" />
+                  {t('dashboard.callEmergency')}
+                </a>
+              </Button>
+            </CardContent>
+          </Card>
+        </section>
+
+        {/* Latest Vitals (HealthData) */}
+        <section aria-label="Latest Vitals" className="mb-8">
+          <Card>
+            <CardHeader className="pb-3 flex flex-row items-center justify-between">
+              <div>
+                <CardTitle className="text-lg flex items-center gap-2">
+                  <VitalIndicatorSvg abnormal={hrAbnormal || tempAbnormal || spo2Abnormal || bpAbnormal} />
+                  Latest Health Vitals
+                </CardTitle>
+                <CardDescription>
+                  {latestVitals?.timestamp
+                    ? `Recorded ${new Date(latestVitals.timestamp).toLocaleString()}`
+                    : 'Your monitored vital readings from connected devices or clinic checkups'}
+                </CardDescription>
+              </div>
+              {latestVitals && (
+                <Badge
+                  variant="outline"
+                  className={
+                    hrAbnormal || tempAbnormal || spo2Abnormal || bpAbnormal
+                      ? 'bg-red-100 text-red-800 border-red-300'
+                      : 'bg-emerald-100 text-emerald-800 border-emerald-300'
+                  }
+                >
+                  {hrAbnormal || tempAbnormal || spo2Abnormal || bpAbnormal ? 'Attention Needed' : 'Normal Range'}
+                </Badge>
+              )}
+            </CardHeader>
+            <CardContent>
+              {latestVitals ? (
+                <dl className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                  <div className={`p-3 rounded-lg border ${hrAbnormal ? 'bg-red-50 border-red-200' : 'bg-slate-50'}`}>
+                    <dt className="text-xs text-muted-foreground flex items-center gap-1.5">
+                      <VitalIndicatorSvg abnormal={hrAbnormal} />
+                      Heart Rate
+                    </dt>
+                    <dd className="text-xl font-bold mt-1">
+                      {latestVitals.heartRate != null ? `${latestVitals.heartRate} bpm` : 'N/A'}
+                    </dd>
+                  </div>
+                  <div className={`p-3 rounded-lg border ${tempAbnormal ? 'bg-red-50 border-red-200' : 'bg-slate-50'}`}>
+                    <dt className="text-xs text-muted-foreground flex items-center gap-1.5">
+                      <VitalIndicatorSvg abnormal={tempAbnormal} />
+                      Temperature
+                    </dt>
+                    <dd className="text-xl font-bold mt-1">
+                      {latestVitals.temperature != null ? `${latestVitals.temperature} °F` : 'N/A'}
+                    </dd>
+                  </div>
+                  <div className={`p-3 rounded-lg border ${spo2Abnormal ? 'bg-red-50 border-red-200' : 'bg-slate-50'}`}>
+                    <dt className="text-xs text-muted-foreground flex items-center gap-1.5">
+                      <VitalIndicatorSvg abnormal={spo2Abnormal} />
+                      Oxygen Saturation
+                    </dt>
+                    <dd className="text-xl font-bold mt-1">
+                      {latestVitals.oxygenSaturation != null ? `${latestVitals.oxygenSaturation}%` : 'N/A'}
+                    </dd>
+                  </div>
+                  <div className={`p-3 rounded-lg border ${bpAbnormal ? 'bg-red-50 border-red-200' : 'bg-slate-50'}`}>
+                    <dt className="text-xs text-muted-foreground flex items-center gap-1.5">
+                      <VitalIndicatorSvg abnormal={bpAbnormal} />
+                      Blood Pressure
+                    </dt>
+                    <dd className="text-xl font-bold mt-1">
+                      {latestVitals.bloodPressure?.systolic != null
+                        ? `${latestVitals.bloodPressure.systolic}/${latestVitals.bloodPressure.diastolic ?? '--'} mmHg`
+                        : 'N/A'}
+                    </dd>
+                  </div>
+                </dl>
+              ) : (
+                <p className="text-sm text-muted-foreground">
+                  No vitals recorded yet. Vitals submitted by your clinic or health monitor will appear here.
+                </p>
+              )}
+            </CardContent>
+          </Card>
+        </section>
+
+        {/* Appointments & Prescriptions */}
         <div className="grid lg:grid-cols-2 gap-8">
-          <div>
+          <section aria-label="My Appointments">
             <div className="flex items-center justify-between mb-6">
               <h2 className="text-2xl font-semibold">{t('dashboard.myAppointments')}</h2>
-              <button 
-                onClick={() => setModalOpen(true)}
-                className="inline-flex items-center justify-center px-4 py-2 text-sm font-medium text-white bg-blue-600 rounded-lg shadow-md hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
-              >
-                <svg className="h-4 w-4 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6v6m0 0v6m0-6h6m-6 0H6" /></svg>
+              <Button onClick={() => navigate('/consultations')}>
+                <Plus className="h-4 w-4 mr-2" />
                 {t('dashboard.newAppointment')}
-              </button>
+              </Button>
             </div>
-            
 
             <div className="space-y-4">
               {appointments.length === 0 ? (
                 <Card>
                   <CardContent className="text-center py-8">
-                    <p className="text-muted-foreground">{t('dashboard.noAppointments')}</p>
+                    <p className="text-muted-foreground mb-3">{t('dashboard.noAppointments')}</p>
+                    <Button size="sm" variant="outline" onClick={() => navigate('/consultations')}>
+                      Browse Available Doctors
+                    </Button>
                   </CardContent>
                 </Card>
               ) : (
@@ -225,17 +366,14 @@ export default function PatientDashboard() {
                         </div>
                       </div>
                       <div className="flex gap-2">
-                        {appointment.status === 'scheduled' ? (
-                          <>
-                            <Button size="sm">{t('dashboard.joinConsultation')}</Button>
-                            <Button size="sm" variant="outline">
-                              {t('dashboard.reschedule')}
-                            </Button>
-                          </>
+                        {appointment.status === 'scheduled' || appointment.status === 'in-progress' ? (
+                          <Button size="sm" onClick={() => navigate('/consultations')}>
+                            {t('dashboard.joinConsultation')}
+                          </Button>
                         ) : (
-                          <Button size="sm" variant="outline">
+                          <Button size="sm" variant="outline" onClick={() => navigate('/consultations')}>
                             <Eye className="h-4 w-4 mr-2" />
-                            {t('dashboard.viewDetails')}
+                            Book Follow-up
                           </Button>
                         )}
                       </div>
@@ -244,16 +382,14 @@ export default function PatientDashboard() {
                 ))
               )}
             </div>
-          </div>
+          </section>
 
-          
-
-          <div>
+          <section aria-label="Prescriptions">
             <div className="flex items-center justify-between mb-6">
               <h2 className="text-2xl font-semibold">{t('dashboard.prescriptions')}</h2>
-              <Button size="sm" variant="outline">
-                <FileText className="h-4 w-4 mr-2" />
-                {t('dashboard.viewAll')}
+              <Button size="sm" variant="outline" onClick={() => setUploadOpen(true)}>
+                <Upload className="h-4 w-4 mr-2" />
+                Upload &amp; Check Stock
               </Button>
             </div>
 
@@ -261,7 +397,10 @@ export default function PatientDashboard() {
               {prescriptions.length === 0 ? (
                 <Card>
                   <CardContent className="text-center py-8">
-                    <p className="text-muted-foreground">{t('dashboard.noPrescriptions')}</p>
+                    <p className="text-muted-foreground mb-3">{t('dashboard.noPrescriptions')}</p>
+                    <Button size="sm" variant="outline" onClick={() => setUploadOpen(true)}>
+                      Upload Prescription Image
+                    </Button>
                   </CardContent>
                 </Card>
               ) : (
@@ -272,15 +411,19 @@ export default function PatientDashboard() {
                         <div>
                           <CardTitle className="text-lg flex items-center gap-2">
                             <Pill className="h-5 w-5" />
-                            Prescription #{prescription._id.slice(-6)}
+                            Prescription #{prescription._id?.slice(-6)}
                           </CardTitle>
                           <CardDescription>
-                            By Dr. {prescription.doctor?.firstName} {prescription.doctor?.lastName} • {' '}
-                            {new Date(prescription.createdAt).toLocaleDateString()}
+                            {prescription.doctor?.firstName
+                              ? `By Dr. ${prescription.doctor.firstName} ${prescription.doctor.lastName || ''}`
+                              : prescription.source === 'ocr_upload'
+                              ? 'Uploaded Prescription'
+                              : 'Clinical Prescription'}{' '}
+                            • {new Date(prescription.createdAt).toLocaleDateString()}
                           </CardDescription>
                         </div>
                         <Badge className={getStatusColor(prescription.status)}>
-                          {prescription.status}
+                          {prescription.status || 'active'}
                         </Badge>
                       </div>
                     </CardHeader>
@@ -289,38 +432,47 @@ export default function PatientDashboard() {
                         <h4 className="font-medium mb-2">{t('dashboard.medicines')}</h4>
                         <ul className="space-y-1">
                           {prescription.medicines?.map((medicine, index) => (
-                            <li key={index} className="text-sm text-muted-foreground flex items-center gap-2">
+                            <li
+                              key={index}
+                              className="text-sm text-muted-foreground flex items-center gap-2"
+                            >
                               <div className="w-2 h-2 bg-primary rounded-full" />
-                              {medicine.name} - {medicine.dosage}
+                              <span>
+                                {medicine.name}
+                                {medicine.dosage ? ` - ${medicine.dosage}` : ''}
+                                {medicine.availability ? ` (${medicine.availability})` : ''}
+                              </span>
                             </li>
                           ))}
                         </ul>
                       </div>
-                      <div className="flex gap-2">
-                        <Button size="sm" variant="outline">
+                      <div className="flex flex-wrap gap-2">
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() => setSelectedPrescription(prescription)}
+                        >
                           <Eye className="h-4 w-4 mr-2" />
                           {t('dashboard.viewFullPrescription')}
                         </Button>
-                        {prescription.status === 'active' && (
-                          <Button size="sm">
-                            <Pill className="h-4 w-4 mr-2" />
-                            {t('dashboard.orderMedicines')}
-                          </Button>
-                        )}
+                        <Button size="sm" onClick={() => navigate('/pharmacies')}>
+                          <Pill className="h-4 w-4 mr-2" />
+                          {t('dashboard.orderMedicines')}
+                        </Button>
                       </div>
                     </CardContent>
                   </Card>
                 ))
               )}
             </div>
-          </div>
+          </section>
         </div>
 
-
-        <div className="mt-12">
+        {/* Medical History / Online Consultations */}
+        <section aria-label="Medical History" className="mt-12">
           <div className="flex items-center justify-between mb-6">
             <h2 className="text-2xl font-semibold">{t('dashboard.medicalHistory')}</h2>
-            <Button size="sm" variant="outline">
+            <Button size="sm" variant="outline" onClick={handleDownloadRecords}>
               <FileText className="h-4 w-4 mr-2" />
               {t('dashboard.downloadRecords')}
             </Button>
@@ -331,32 +483,143 @@ export default function PatientDashboard() {
               <CardDescription>{t('dashboard.recentConsultations')}</CardDescription>
             </CardHeader>
             <CardContent>
-              <div className="space-y-4">
-                <div className="flex items-center gap-4 p-4 border border-border rounded-lg">
-                  <div className="w-10 h-10 bg-primary/10 rounded-full flex items-center justify-center">
-                    <User className="h-5 w-5 text-primary" />
-                  </div>
-                  <div className="flex-1">
-                    <h4 className="font-medium">{t('dashboard.recentConsultation')}</h4>
-                    <p className="text-sm text-muted-foreground">{t('dashboard.generalCheckup')}</p>
-                    <p className="text-xs text-muted-foreground">
-                      {appointments.length > 0 ? new Date(appointments[0]?.date).toLocaleDateString() : t('dashboard.noRecentActivity')}
-                    </p>
-                  </div>
-                  <Button size="sm" variant="ghost">
-                    {t('dashboard.viewDetails')}
+              {consultations.length === 0 ? (
+                <div className="text-center py-6 space-y-3">
+                  <p className="text-sm text-muted-foreground">{t('dashboard.noRecentActivity')}</p>
+                  <Button size="sm" variant="outline" onClick={() => setConsultationOpen(true)}>
+                    Ask a Doctor Online
                   </Button>
                 </div>
+              ) : (
+                <div className="space-y-4">
+                  {consultations.map((consultation) => (
+                    <article
+                      key={consultation._id}
+                      className="flex flex-col sm:flex-row sm:items-start justify-between gap-4 p-4 border border-border rounded-lg"
+                    >
+                      <div className="space-y-1">
+                        <div className="flex items-center gap-2">
+                          <h4 className="font-medium">{consultation.title}</h4>
+                          <Badge
+                            variant="secondary"
+                            className={
+                              consultation.hasReply || consultation.answer
+                                ? 'bg-green-100 text-green-800'
+                                : 'bg-yellow-100 text-yellow-800'
+                            }
+                          >
+                            {consultation.hasReply || consultation.answer ? 'Replied' : 'Pending'}
+                          </Badge>
+                        </div>
+                        <p className="text-sm text-muted-foreground">{consultation.description}</p>
+                        <p className="text-xs text-muted-foreground">
+                          Dr. {consultation.doctorId?.firstName} {consultation.doctorId?.lastName} •{' '}
+                          {new Date(consultation.createdAt).toLocaleDateString()}
+                        </p>
+                        {consultation.answer && (
+                          <div className="mt-2 p-2.5 bg-blue-50 border border-blue-200 rounded text-sm text-blue-900">
+                            <strong>Doctor Reply:</strong> {consultation.answer}
+                          </div>
+                        )}
+                      </div>
+                    </article>
+                  ))}
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        </section>
+      </main>
+
+      {/* Prescription Detail Modal */}
+      {selectedPrescription && (
+        <div
+          className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4"
+          role="dialog"
+          aria-modal="true"
+          onClick={() => setSelectedPrescription(null)}
+        >
+          <Card
+            className="w-full max-w-lg bg-white max-h-[85vh] overflow-y-auto"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <CardHeader className="flex flex-row items-center justify-between border-b">
+              <CardTitle>Prescription #{selectedPrescription._id?.slice(-6)}</CardTitle>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => setSelectedPrescription(null)}
+                aria-label="Close prescription details"
+              >
+                <X className="h-4 w-4" />
+              </Button>
+            </CardHeader>
+            <CardContent className="p-5 space-y-4 text-sm">
+              <dl className="grid grid-cols-2 gap-2">
+                <div>
+                  <dt className="text-muted-foreground">Date</dt>
+                  <dd className="font-medium">
+                    {new Date(selectedPrescription.createdAt).toLocaleString()}
+                  </dd>
+                </div>
+                <div>
+                  <dt className="text-muted-foreground">Diagnosis</dt>
+                  <dd className="font-medium">{selectedPrescription.diagnosis || 'N/A'}</dd>
+                </div>
+              </dl>
+
+              <div>
+                <h4 className="font-semibold mb-2">Medicines</h4>
+                <ul className="space-y-2">
+                  {selectedPrescription.medicines?.map((med, idx) => (
+                    <li key={idx} className="p-2.5 border rounded-lg bg-slate-50">
+                      <p className="font-medium">{med.name}</p>
+                      <p className="text-xs text-muted-foreground">
+                        {[med.dosage, med.frequency, med.duration, med.instructions]
+                          .filter(Boolean)
+                          .join(' • ') || 'As directed'}
+                      </p>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+
+              {selectedPrescription.notes && (
+                <div>
+                  <h4 className="font-semibold mb-1">Notes</h4>
+                  <p className="text-muted-foreground">{selectedPrescription.notes}</p>
+                </div>
+              )}
+
+              <div className="flex gap-2 pt-2">
+                <Button
+                  className="flex-1"
+                  onClick={() => {
+                    setSelectedPrescription(null);
+                    navigate('/pharmacies');
+                  }}
+                >
+                  Order from Pharmacy
+                </Button>
+                <Button variant="outline" onClick={() => setSelectedPrescription(null)}>
+                  Close
+                </Button>
               </div>
             </CardContent>
           </Card>
         </div>
-      </div>
-      
-      <AppointmentModal 
-        isOpen={modalOpen} 
-        onClose={() => setModalOpen(false)} 
+      )}
+
+      <HealthChatbot isOpen={chatbotOpen} onClose={() => setChatbotOpen(false)} />
+      <PrescriptionUpload isOpen={uploadOpen} onClose={() => setUploadOpen(false)} />
+      <DoctorConsultation
+        isOpen={consultationOpen}
+        onClose={() => {
+          setConsultationOpen(false);
+          fetchData();
+        }}
       />
+      <CartModal />
     </div>
   );
 }

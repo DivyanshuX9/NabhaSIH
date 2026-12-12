@@ -7,7 +7,7 @@ export const LanguageDropdown = () => {
   const { i18n } = useTranslation();
   const [isOpen, setIsOpen] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
-  const [isTranslating, setIsTranslating] = useState(false);
+  const isTranslating = false;
 
   const languages = SUPPORTED_LANGUAGES.map(code => ({
     code,

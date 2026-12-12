@@ -8,7 +8,8 @@ import {
 } from "../components/ui/Card";
 import { Button } from "../components/ui/Button";
 import { Badge } from "../components/ui/Badge";
-import { User, MessageCircle, Calendar, FileText, Bell } from "lucide-react";
+import { User, MessageCircle, Calendar, FileText } from "lucide-react";
+import { onlinePrescriptionAPI } from "../lib/api";
 
 export default function DoctorDashboard() {
   const [activeTab, setActiveTab] = useState("overview");
@@ -21,13 +22,8 @@ export default function DoctorDashboard() {
 
   const fetchConsultations = async () => {
     try {
-      const response = await fetch(
-        `${import.meta.env.VITE_API_URL}/online-prescriptions/doctor`,
-        {
-          headers: { Authorization: `Bearer ${localStorage.getItem("token")}` },
-        }
-      );
-      const data = await response.json();
+      const response = await onlinePrescriptionAPI.getDoctorConsultations();
+      const data = Array.isArray(response.data) ? response.data : [];
       setConsultations(data);
       setUnreadCount(data.filter((c) => !c.isRead).length);
     } catch (error) {
@@ -37,19 +33,7 @@ export default function DoctorDashboard() {
 
   const handleReply = async (consultationId, reply) => {
     try {
-      await fetch(
-        `${
-          import.meta.env.VITE_API_URL
-        }/online-prescriptions/${consultationId}/reply`,
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${localStorage.getItem("token")}`,
-          },
-          body: JSON.stringify({ answer: reply }),
-        }
-      );
+      await onlinePrescriptionAPI.reply(consultationId, reply);
       fetchConsultations();
     } catch (error) {
       console.error("Error sending reply:", error);
@@ -58,15 +42,7 @@ export default function DoctorDashboard() {
 
   const markAsRead = async (consultationId) => {
     try {
-      await fetch(
-        `${
-          import.meta.env.VITE_API_URL
-        }/online-prescriptions/${consultationId}/read`,
-        {
-          method: "PATCH",
-          headers: { Authorization: `Bearer ${localStorage.getItem("token")}` },
-        }
-      );
+      await onlinePrescriptionAPI.markAsRead(consultationId);
       fetchConsultations();
     } catch (error) {
       console.error("Error marking as read:", error);

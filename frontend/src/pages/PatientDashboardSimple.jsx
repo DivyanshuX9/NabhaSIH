@@ -10,7 +10,7 @@ import {
   CardTitle,
 } from "../components/ui/Card";
 import { Badge } from "../components/ui/Badge";
-import { appointmentAPI, prescriptionAPI } from "../lib/api";
+import { appointmentAPI, prescriptionAPI, onlinePrescriptionAPI } from "../lib/api";
 import { HealthChatbot } from "../components/HealthChatbot";
 import { DoctorConsultation } from "../components/DoctorConsultation";
 import {
@@ -43,9 +43,7 @@ export default function PatientDashboardSimple() {
         const [appointmentsRes, prescriptionsRes, consultationsRes] = await Promise.all([
           appointmentAPI.getAppointments().catch(() => ({ data: [] })),
           prescriptionAPI.getPrescriptions().catch(() => ({ data: [] })),
-          fetch(`${import.meta.env.VITE_API_URL}/online-prescriptions/patient`, {
-            headers: { Authorization: `Bearer ${localStorage.getItem('token')}` }
-          }).then(res => res.ok ? res.json() : []).catch(() => []),
+          onlinePrescriptionAPI.getPatientConsultations().then(res => res.data).catch(() => []),
         ]);
 
         setAppointments(appointmentsRes.data || []);

@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { Users, UserCheck, UserX, Trash2, Shield, Activity } from 'lucide-react';
+import { Navigation } from '../components/Navigation';
 import api from '../lib/api';
 
 const AdminDashboard = () => {
@@ -50,10 +51,19 @@ const AdminDashboard = () => {
     return user.role === filter;
   });
 
-  if (loading) return <div className="flex justify-center p-8">Loading...</div>;
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-background">
+        <Navigation />
+        <div className="flex justify-center p-8">Loading...</div>
+      </div>
+    );
+  }
 
   return (
-    <div className="max-w-7xl mx-auto p-6">
+    <div className="min-h-screen bg-background">
+      <Navigation />
+      <div className="max-w-7xl mx-auto p-6">
       <h1 className="text-3xl font-bold mb-8">Admin Dashboard</h1>
 
       {/* Stats Cards */}
@@ -212,6 +222,7 @@ const AdminDashboard = () => {
             </tbody>
           </table>
         </div>
+      </div>
       </div>
     </div>
   );

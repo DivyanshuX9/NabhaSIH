@@ -32,6 +32,7 @@ export function Navigation() {
           { href: "/patient", label: t('nav.myDashboard') },
           { href: "/consultations", label: t('nav.consultations') },
           { href: "/pharmacies", label: t('nav.pharmacies') },
+          { href: "/hospitals", label: t('nav.hospitals') },
         ];
       case "doctor":
         return [
@@ -44,6 +45,7 @@ export function Navigation() {
         return [
           ...baseItems,
           { href: "/pharmacy-dashboard", label: t('nav.pharmacyDashboard') },
+          { href: "/pharmacies", label: t('nav.pharmacies') },
         ];
       case "admin":
         return [

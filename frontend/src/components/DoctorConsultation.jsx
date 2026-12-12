@@ -3,6 +3,7 @@ import { Card, CardContent, CardHeader, CardTitle } from './ui/Card';
 import { Button } from './ui/Button';
 import { Input } from './ui/Input';
 import { User, Send, X, Upload, Image } from 'lucide-react';
+import { onlinePrescriptionAPI, userAPI } from '../lib/api';
 
 export const DoctorConsultation = ({ isOpen, onClose }) => {
   const [selectedDoctor, setSelectedDoctor] = useState('');
@@ -10,13 +11,11 @@ export const DoctorConsultation = ({ isOpen, onClose }) => {
   const [description, setDescription] = useState('');
   const [photo, setPhoto] = useState(null);
   const [loading, setLoading] = useState(false);
-  const [consultations, setConsultations] = useState([]);
   const [doctors, setDoctors] = useState([]);
 
   useEffect(() => {
     if (isOpen) {
       document.body.style.overflow = 'hidden';
-      fetchConsultations();
       fetchDoctors();
     } else {
       document.body.style.overflow = 'unset';
@@ -26,47 +25,12 @@ export const DoctorConsultation = ({ isOpen, onClose }) => {
     };
   }, [isOpen]);
 
-  const fetchConsultations = async () => {
-    try {
-      const response = await fetch(`${import.meta.env.VITE_API_URL}/online-prescriptions/patient`, {
-        headers: { Authorization: `Bearer ${localStorage.getItem('token')}` }
-      });
-      if (response.ok) {
-        const data = await response.json();
-        setConsultations(Array.isArray(data) ? data : []);
-      } else {
-        setConsultations([]);
-      }
-    } catch (error) {
-      console.error('Error fetching consultations:', error);
-      setConsultations([]);
-    }
-  };
-
   const fetchDoctors = async () => {
     try {
-      console.log('Fetching doctors from:', `${import.meta.env.VITE_API_URL}/users?role=doctor`);
-      console.log('Token:', localStorage.getItem('token') ? 'Present' : 'Missing');
-      
-      const response = await fetch(`${import.meta.env.VITE_API_URL}/users?role=doctor`, {
-        headers: { Authorization: `Bearer ${localStorage.getItem('token')}` }
-      });
-      
-      console.log('Response status:', response.status);
-      console.log('Response ok:', response.ok);
-      
-      if (response.ok) {
-        const result = await response.json();
-        console.log('Doctors data received:', result);
-        const data = result.data || result;
-        console.log('Extracted doctors array:', data);
-        console.log('Is array:', Array.isArray(data));
-        console.log('Length:', data.length);
-        setDoctors(Array.isArray(data) ? data : []);
-      } else {
-        console.log('Response not ok, setting empty array');
-        setDoctors([]);
-      }
+      const response = await userAPI.getUsers({ role: 'doctor' });
+      const result = response.data;
+      const data = result?.data || result;
+      setDoctors(Array.isArray(data) ? data : []);
     } catch (error) {
       console.error('Error fetching doctors:', error);
       setDoctors([]);
@@ -93,20 +57,13 @@ export const DoctorConsultation = ({ isOpen, onClose }) => {
         formData.append('photo', photo);
       }
 
-      const response = await fetch(`${import.meta.env.VITE_API_URL}/online-prescriptions`, {
-        method: 'POST',
-        headers: { 
-          Authorization: `Bearer ${localStorage.getItem('token')}` 
-        },
-        body: formData
-      });
+      const response = await onlinePrescriptionAPI.createConsultation(formData);
 
-      if (response.ok) {
+      if (response.status >= 200 && response.status < 300) {
         setTitle('');
         setDescription('');
         setPhoto(null);
         setSelectedDoctor('');
-        fetchConsultations();
         onClose();
       }
     } catch (error) {

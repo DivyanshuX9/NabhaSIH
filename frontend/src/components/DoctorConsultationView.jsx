@@ -1,7 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from './ui/Card';
 import { Button } from './ui/Button';
-import { User, Send, Image } from 'lucide-react';
+import { User, Send } from 'lucide-react';
+import { onlinePrescriptionAPI } from '../lib/api';
 
 export const DoctorConsultationView = () => {
   const [consultations, setConsultations] = useState([]);
@@ -15,22 +16,9 @@ export const DoctorConsultationView = () => {
 
   const fetchConsultations = async () => {
     try {
-      const response = await fetch(`${import.meta.env.VITE_API_URL}/online-prescriptions/doctor`, {
-        headers: { Authorization: `Bearer ${localStorage.getItem('token')}` }
-      });
-      if (response.ok) {
-        const data = await response.json();
-        console.log('Doctor consultations data:', data);
-        data.forEach((consultation, index) => {
-          console.log(`Consultation ${index}:`, {
-            id: consultation._id,
-            title: consultation.title,
-            photoUrl: consultation.photoUrl,
-            hasPhoto: !!consultation.photoUrl
-          });
-        });
-        setConsultations(Array.isArray(data) ? data : []);
-      }
+      const response = await onlinePrescriptionAPI.getDoctorConsultations();
+      const data = response.data;
+      setConsultations(Array.isArray(data) ? data : []);
     } catch (error) {
       console.error('Error fetching consultations:', error);
     }
@@ -41,20 +29,10 @@ export const DoctorConsultationView = () => {
 
     setLoading(true);
     try {
-      const response = await fetch(`${import.meta.env.VITE_API_URL}/online-prescriptions/${consultationId}/reply`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${localStorage.getItem('token')}`
-        },
-        body: JSON.stringify({ answer: reply })
-      });
-
-      if (response.ok) {
-        setReply('');
-        setSelectedConsultation(null);
-        fetchConsultations();
-      }
+      await onlinePrescriptionAPI.reply(consultationId, reply);
+      setReply('');
+      setSelectedConsultation(null);
+      fetchConsultations();
     } catch (error) {
       console.error('Error sending reply:', error);
     } finally {

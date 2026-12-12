@@ -4,6 +4,7 @@ import { Card, CardContent, CardHeader, CardTitle } from './ui/Card';
 import { Badge } from './ui/Badge';
 import { Button } from './ui/Button';
 import { ConsultationModal } from './ConsultationModal';
+import { DoctorSoapBrief } from './DoctorSoapBrief';
 import { Calendar, Clock, User, Phone, MapPin, FileText, Stethoscope, CheckCircle } from 'lucide-react';
 
 export function DoctorQueue() {
@@ -11,6 +12,7 @@ export function DoctorQueue() {
   const [loading, setLoading] = useState(true);
   const [selectedAppointment, setSelectedAppointment] = useState(null);
   const [showConsultationModal, setShowConsultationModal] = useState(false);
+  const [soapTarget, setSoapTarget] = useState(null);
 
   useEffect(() => {
     fetchQueue();
@@ -143,7 +145,22 @@ export function DoctorQueue() {
                         </div>
                       </div>
                       
-                      <div className="flex gap-2 ml-4">
+                      <div className="flex flex-wrap gap-2 ml-4">
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() =>
+                            setSoapTarget({
+                              patientId: appointment.patient?._id,
+                              appointmentId: appointment._id,
+                              patientName: `${appointment.patient?.firstName || ''} ${appointment.patient?.lastName || ''}`.trim(),
+                            })
+                          }
+                          disabled={!appointment.patient?._id}
+                        >
+                          <FileText className="mr-1 h-3 w-3" />
+                          AI SOAP Brief
+                        </Button>
                         {appointment.status === 'scheduled' && (
                           <Button
                             size="sm"
@@ -188,6 +205,14 @@ export function DoctorQueue() {
           onComplete={handleConsultationComplete}
         />
       )}
+
+      <DoctorSoapBrief
+        isOpen={Boolean(soapTarget)}
+        patientId={soapTarget?.patientId}
+        appointmentId={soapTarget?.appointmentId}
+        patientName={soapTarget?.patientName}
+        onClose={() => setSoapTarget(null)}
+      />
     </div>
   );
 }

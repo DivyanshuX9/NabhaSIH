@@ -3,11 +3,14 @@ import { Navigation } from '../components/Navigation';
 import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/Card';
 import { Button } from '../components/ui/Button';
 import { Badge } from '../components/ui/Badge';
-import { MessageCircle, Send, User, Image } from 'lucide-react';
+import { DoctorSoapBrief } from '../components/DoctorSoapBrief';
+import { onlinePrescriptionAPI } from '../lib/api';
+import { MessageCircle, Send, User, FileText } from 'lucide-react';
 
 export default function DoctorConsultationsPage() {
   const [consultations, setConsultations] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [soapPatient, setSoapPatient] = useState(null);
 
   useEffect(() => {
     fetchConsultations();
@@ -15,13 +18,9 @@ export default function DoctorConsultationsPage() {
 
   const fetchConsultations = async () => {
     try {
-      const response = await fetch(`${import.meta.env.VITE_API_URL}/online-prescriptions/doctor`, {
-        headers: { Authorization: `Bearer ${localStorage.getItem('token')}` }
-      });
-      if (response.ok) {
-        const data = await response.json();
-        setConsultations(Array.isArray(data) ? data : []);
-      }
+      const response = await onlinePrescriptionAPI.getDoctorConsultations();
+      const data = response.data;
+      setConsultations(Array.isArray(data) ? data : []);
     } catch (error) {
       console.error('Error fetching consultations:', error);
     } finally {
@@ -31,17 +30,8 @@ export default function DoctorConsultationsPage() {
 
   const handleReply = async (consultationId, answer) => {
     try {
-      const response = await fetch(`${import.meta.env.VITE_API_URL}/online-prescriptions/${consultationId}/reply`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${localStorage.getItem('token')}`
-        },
-        body: JSON.stringify({ answer })
-      });
-      if (response.ok) {
-        fetchConsultations();
-      }
+      await onlinePrescriptionAPI.reply(consultationId, answer);
+      fetchConsultations();
     } catch (error) {
       console.error('Error sending reply:', error);
     }
@@ -49,10 +39,7 @@ export default function DoctorConsultationsPage() {
 
   const markAsRead = async (consultationId) => {
     try {
-      await fetch(`${import.meta.env.VITE_API_URL}/online-prescriptions/${consultationId}/read`, {
-        method: 'PATCH',
-        headers: { Authorization: `Bearer ${localStorage.getItem('token')}` }
-      });
+      await onlinePrescriptionAPI.markAsRead(consultationId);
       fetchConsultations();
     } catch (error) {
       console.error('Error marking as read:', error);
@@ -73,7 +60,7 @@ export default function DoctorConsultationsPage() {
   return (
     <div className="min-h-screen bg-background">
       <Navigation />
-      
+
       <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         <div className="mb-8">
           <h1 className="text-3xl font-bold mb-2">Online Consultations</h1>
@@ -95,16 +82,24 @@ export default function DoctorConsultationsPage() {
                 consultation={consultation}
                 onReply={handleReply}
                 onMarkRead={markAsRead}
+                onOpenSoap={(patient) => setSoapPatient(patient)}
               />
             ))
           )}
         </div>
       </div>
+
+      <DoctorSoapBrief
+        isOpen={Boolean(soapPatient)}
+        patientId={soapPatient?.id}
+        patientName={soapPatient?.name}
+        onClose={() => setSoapPatient(null)}
+      />
     </div>
   );
 }
 
-const ConsultationCard = ({ consultation, onReply, onMarkRead }) => {
+const ConsultationCard = ({ consultation, onReply, onMarkRead, onOpenSoap }) => {
   const [replyText, setReplyText] = useState('');
   const [showReplyForm, setShowReplyForm] = useState(false);
 
@@ -116,6 +111,9 @@ const ConsultationCard = ({ consultation, onReply, onMarkRead }) => {
     }
   };
 
+  const patientObj = consultation.patientId;
+  const patientName = `${patientObj?.firstName || ''} ${patientObj?.lastName || ''}`.trim() || 'Patient';
+
   return (
     <Card className={!consultation.isRead ? 'border-blue-200 bg-blue-50/30' : ''}>
       <CardHeader>
@@ -125,7 +123,7 @@ const ConsultationCard = ({ consultation, onReply, onMarkRead }) => {
               <User className="h-5 w-5 text-primary" />
             </div>
             <div>
-              <CardTitle className="text-lg">{consultation.patientId?.firstName} {consultation.patientId?.lastName}</CardTitle>
+              <CardTitle className="text-lg">{patientName}</CardTitle>
               <p className="text-sm text-muted-foreground">
                 {new Date(consultation.createdAt).toLocaleString()}
               </p>
@@ -135,27 +133,24 @@ const ConsultationCard = ({ consultation, onReply, onMarkRead }) => {
             {!consultation.isRead && !consultation.answer && (
               <Badge variant="destructive">New</Badge>
             )}
-            {consultation.answer && (
-              <Badge variant="secondary">Replied</Badge>
-            )}
+            {consultation.answer && <Badge variant="secondary">Replied</Badge>}
           </div>
         </div>
       </CardHeader>
 
       <CardContent className="space-y-4">
         <div>
-          <h4 className="font-medium mb-2">Patient's Request:</h4>
+          <h4 className="font-medium mb-2">Patient&apos;s Request:</h4>
           <p className="text-sm font-semibold text-gray-800 mb-1">{consultation.title}</p>
           <p className="text-sm bg-gray-50 p-3 rounded-lg">{consultation.description}</p>
           {consultation.photoUrl && (
             <div className="mt-2">
-              <img 
-                src={consultation.photoUrl} 
-                alt="Patient submission" 
+              <img
+                src={consultation.photoUrl}
+                alt="Patient submission"
                 className="max-w-xs rounded-lg border cursor-pointer hover:opacity-80 transition-opacity"
                 onClick={() => window.open(consultation.photoUrl, '_blank')}
                 onError={(e) => {
-                  console.error('Image failed to load:', consultation.photoUrl);
                   e.target.style.display = 'none';
                 }}
               />
@@ -172,13 +167,24 @@ const ConsultationCard = ({ consultation, onReply, onMarkRead }) => {
           </div>
         )}
 
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
+          {patientObj?._id && (
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => onOpenSoap({ id: patientObj._id, name: patientName })}
+            >
+              <FileText className="h-4 w-4 mr-2" />
+              AI SOAP Brief
+            </Button>
+          )}
+
           {!consultation.isRead && !consultation.answer && (
             <Button size="sm" variant="outline" onClick={() => onMarkRead(consultation._id)}>
               Mark as Read
             </Button>
           )}
-          
+
           {!consultation.answer && (
             <Button size="sm" onClick={() => setShowReplyForm(!showReplyForm)}>
               <MessageCircle className="h-4 w-4 mr-2" />

@@ -15,8 +15,9 @@ import api from '../lib/api';
 export default function PharmacyDashboard() {
   const [orders, setOrders] = useState([]);
   const [stock, setStock] = useState([]);
+  const [stockSearch, setStockSearch] = useState('');
   const [loading, setLoading] = useState(true);
-  const [currentUser, setCurrentUser] = useState(null);
+  const [, setCurrentUser] = useState(null);
   const socket = useSocket();
 
   useEffect(() => {
@@ -79,7 +80,13 @@ export default function PharmacyDashboard() {
   const fetchStock = async () => {
     try {
       const user = JSON.parse(localStorage.getItem('user') || '{}');
-      const response = await api.get(`/stock/pharmacy/${user._id || 'default'}`);
+      const selectedPharmacyId =
+        (typeof user.selectedPharmacy === 'object' && user.selectedPharmacy?._id) ||
+        user.selectedPharmacy ||
+        user.id ||
+        user._id ||
+        '1';
+      const response = await api.get(`/stock/pharmacy/${selectedPharmacyId}`);
       setStock(response.data?.data || []);
     } catch (error) {
       console.error('Error fetching stock:', error);
@@ -152,6 +159,11 @@ export default function PharmacyDashboard() {
   const pendingOrders = orders.filter(order => order.status === 'pending');
   const acceptedOrders = orders.filter(order => order.status !== 'pending');
   const lowStockItems = stock.filter(item => item.quantity <= (item.minStockLevel || 10));
+  const filteredStock = stock.filter(item =>
+    !stockSearch.trim() ||
+    item.medicineName?.toLowerCase().includes(stockSearch.trim().toLowerCase()) ||
+    item.category?.toLowerCase().includes(stockSearch.trim().toLowerCase())
+  );
 
   return (
     <div className="min-h-screen bg-background">
@@ -310,7 +322,12 @@ export default function PharmacyDashboard() {
                       <div className="flex gap-2">
                         <div className="relative">
                           <Search className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
-                          <Input placeholder="Search medicines..." className="pl-10 w-64" />
+                          <Input
+                            placeholder="Search medicines..."
+                            className="pl-10 w-64"
+                            value={stockSearch}
+                            onChange={(e) => setStockSearch(e.target.value)}
+                          />
                         </div>
                         <Button>
                           <Plus className="mr-2 h-4 w-4" />
@@ -321,7 +338,7 @@ export default function PharmacyDashboard() {
                   </CardHeader>
                   <CardContent>
                     <div className="space-y-4">
-                      {stock.map((item, index) => (
+                      {filteredStock.map((item, index) => (
                         <div key={index} className="border border-border rounded-lg p-4">
                           <div className="flex items-start justify-between mb-3">
                             <div>

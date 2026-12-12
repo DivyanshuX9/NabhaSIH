@@ -29,11 +29,22 @@ export default function LoginPage() {
     const result = await login(formData);
     
     if (result.success) {
-      // Redirect based on user role
-      if (formData.role === 'admin') {
-        navigate('/admin');
-      } else {
-        navigate('/');
+      const role = result.user?.role || formData.role;
+      switch (role) {
+        case 'patient':
+          navigate('/patient');
+          break;
+        case 'doctor':
+          navigate('/hospital-dashboard');
+          break;
+        case 'pharmacist':
+          navigate('/pharmacy-dashboard');
+          break;
+        case 'admin':
+          navigate('/admin');
+          break;
+        default:
+          navigate('/');
       }
     } else {
       setError(result.error);

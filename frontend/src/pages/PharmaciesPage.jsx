@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { Navigation } from '../components/Navigation';
 import { Button } from '../components/ui/Button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../components/ui/Card';
@@ -7,145 +7,128 @@ import { Badge } from '../components/ui/Badge';
 import { useCart } from '../context/CartContext';
 import { CartModal } from '../components/CartModal';
 import { PrescriptionUpload } from '../components/PrescriptionUpload';
-import { MapPin, Phone, Clock, Star, Search, NavigationIcon, Pill, ShoppingCart } from 'lucide-react';
-import { API_BASE_URL } from '../lib/api';
+import { MapPin, Phone, Clock, Star, Search, Pill, ShoppingCart } from 'lucide-react';
+import { pharmacyAPI } from '../lib/api';
 
 export default function PharmaciesPage() {
   const [selectedPharmacy, setSelectedPharmacy] = useState(null);
   const [pharmacies, setPharmacies] = useState([]);
+  const [searchQuery, setSearchQuery] = useState('');
   const [loading, setLoading] = useState(true);
-  const [cart, setCart] = useState([]);
   const [isPrescriptionUploadOpen, setIsPrescriptionUploadOpen] = useState(false);
-  const { addToCart, isCartOpen, setIsCartOpen, getCartCount } = useCart();
+  const { addToCart, setIsCartOpen, getCartCount } = useCart();
   const [availableMedicines, setAvailableMedicines] = useState([]);
+
+  const mapStockItems = useCallback((items) =>
+    items.map((item) => {
+      const qty = Number(item.quantity || 0);
+      const minStock = Number(item.minStockLevel ?? 10);
+      const availability =
+        item.isAvailable === false || qty <= 0
+          ? 'Out of Stock'
+          : qty <= minStock
+          ? 'Limited Stock'
+          : 'In Stock';
+
+      return {
+        _id: item._id,
+        name: item.medicineName,
+        price: item.unitPrice != null ? `₹${Number(item.unitPrice).toFixed(2)}` : 'Unavailable',
+        unitPrice: item.unitPrice,
+        availability,
+        quantity: qty,
+        category: item.category,
+        manufacturer: item.manufacturer,
+        expiryDate: item.expiryDate,
+      };
+    }), []);
+
+  const loadPharmacyStock = useCallback(async (pharmacyId = '1') => {
+    try {
+      const stockRes = await pharmacyAPI.getStockByPharmacy(pharmacyId);
+      const stockData = stockRes.data;
+      if (stockData.success && Array.isArray(stockData.data) && stockData.data.length > 0) {
+        setAvailableMedicines(mapStockItems(stockData.data));
+        return true;
+      }
+    } catch (err) {
+      console.error('Error fetching stock:', err);
+    }
+    return false;
+  }, [mapStockItems]);
 
   useEffect(() => {
     const fetchData = async () => {
       try {
-        const pharmaciesResponse = await fetch(`${API_BASE_URL}/pharmacies`);
-        const pharmaciesData = await pharmaciesResponse.json();
-        if (pharmaciesData.success) {
+        const pharmaciesRes = await pharmacyAPI.getPharmacies();
+        const pharmaciesData = pharmaciesRes.data;
+        if (pharmaciesData.success && Array.isArray(pharmaciesData.data)) {
           setPharmacies(pharmaciesData.data);
         }
 
-        const stockResponse = await fetch(`${API_BASE_URL}/stock/pharmacy/1`);
-        const stockData = await stockResponse.json();
-        if (stockData.success && stockData.data) {
-          setAvailableMedicines(stockData.data.map(item => ({
-            _id: item._id,
-            name: item.medicineName,
-            price: `₹${item.unitPrice}`,
-            unitPrice: item.unitPrice,
-            availability: item.quantity > 0 ? (item.quantity <= item.minStockLevel ? "Limited Stock" : "In Stock") : "Out of Stock",
-            quantity: item.quantity,
-            category: item.category,
-            manufacturer: item.manufacturer,
-            expiryDate: item.expiryDate
-          })));
-        } else {
+        const loaded = await loadPharmacyStock('1');
+        if (!loaded) {
           setAvailableMedicines([
-            { _id: '1', name: "Paracetamol 500mg", price: "₹2.50", unitPrice: 2.50, availability: "In Stock", quantity: 100 },
-            { _id: '2', name: "Amoxicillin 250mg", price: "₹8.00", unitPrice: 8.00, availability: "In Stock", quantity: 50 },
-            { _id: '3', name: "Cough Syrup", price: "₹45.00", unitPrice: 45.00, availability: "In Stock", quantity: 25 },
-            { _id: '4', name: "Insulin Injection", price: "₹120.00", unitPrice: 120.00, availability: "In Stock", quantity: 15 },
-            { _id: '5', name: "Vitamin D3", price: "₹5.00", unitPrice: 5.00, availability: "In Stock", quantity: 80 },
-            { _id: '6', name: "Aspirin 75mg", price: "₹1.50", unitPrice: 1.50, availability: "Limited Stock", quantity: 5 },
+            { _id: '1', name: 'Paracetamol 500mg', price: '₹2.50', unitPrice: 2.5, availability: 'In Stock', quantity: 100 },
+            { _id: '2', name: 'Amoxicillin 250mg', price: '₹8.00', unitPrice: 8.0, availability: 'In Stock', quantity: 50 },
+            { _id: '3', name: 'Cough Syrup', price: '₹45.00', unitPrice: 45.0, availability: 'In Stock', quantity: 25 },
+            { _id: '4', name: 'Insulin Injection', price: '₹120.00', unitPrice: 120.0, availability: 'In Stock', quantity: 15 },
+            { _id: '5', name: 'Vitamin D3', price: '₹5.00', unitPrice: 5.0, availability: 'In Stock', quantity: 80 },
+            { _id: '6', name: 'Aspirin 75mg', price: '₹1.50', unitPrice: 1.5, availability: 'Limited Stock', quantity: 5 },
           ]);
         }
       } catch (error) {
-        console.error('Error fetching data:', error);
-        setAvailableMedicines([
-          { _id: '1', name: "Paracetamol 500mg", price: "₹2.50", unitPrice: 2.50, availability: "In Stock", quantity: 100 },
-          { _id: '2', name: "Amoxicillin 250mg", price: "₹8.00", unitPrice: 8.00, availability: "In Stock", quantity: 50 },
-          { _id: '3', name: "Cough Syrup", price: "₹45.00", unitPrice: 45.00, availability: "In Stock", quantity: 25 },
-        ]);
+        console.error('Error fetching pharmacies:', error);
       } finally {
         setLoading(false);
       }
     };
 
     fetchData();
-  }, []);
+  }, [loadPharmacyStock]);
 
-  const addToLocalCart = (medicine) => {
-    const normalizedMedicine = {
+  const handleSelectPharmacy = async (pharmacy) => {
+    setSelectedPharmacy(pharmacy);
+    if (pharmacy?._id) {
+      await loadPharmacyStock(pharmacy._id);
+    }
+  };
+
+  const handleAddMedicine = (medicine) => {
+    if (medicine.availability === 'Out of Stock' || medicine.unitPrice == null) return;
+    addToCart({
       _id: medicine._id,
       name: medicine.name,
       medicineName: medicine.name,
       price: medicine.price,
       unitPrice: medicine.unitPrice,
       availability: medicine.availability,
-      quantity: medicine.quantity,
+      pharmacyName: selectedPharmacy?.name,
+      pharmacyId: selectedPharmacy?._id,
       category: medicine.category,
-      manufacturer: medicine.manufacturer
-    };
-    
-    const existingItem = cart.find(item => item._id === medicine._id);
-    if (existingItem) {
-      setCart(cart.map(item => 
-        item._id === medicine._id 
-          ? { ...item, quantity: item.quantity + 1 }
-          : item
-      ));
-    } else {
-      setCart([...cart, { ...normalizedMedicine, quantity: 1 }]);
-    }
-    addToCart(normalizedMedicine);
+      manufacturer: medicine.manufacturer,
+    });
   };
 
-  const createOrder = async () => {
-    try {
-      const user = JSON.parse(localStorage.getItem('user') || '{}');
-      const orderItems = cart.map(item => ({
-        medicineName: item.name,
-        quantity: item.quantity,
-        unitPrice: item.unitPrice,
-        totalPrice: item.unitPrice * item.quantity
-      }));
+  const normalizedQuery = searchQuery.trim().toLowerCase();
 
-      const orderData = {
-        orderType: 'patient',
-        items: orderItems,
-        customerInfo: {
-          name: user.firstName ? `${user.firstName} ${user.lastName}` : 'Test Customer',
-          phone: user.phone || '+919999999999',
-          address: 'Test Address, Nabha'
-        },
-        deliveryType: 'delivery',
-        deliveryAddress: 'Test Address, Nabha',
-        orderedBy: user._id || '507f1f77bcf86cd799439011'
-      };
+  const filteredPharmacies = pharmacies.filter((pharmacy) => {
+    if (!normalizedQuery) return true;
+    return (
+      pharmacy.name?.toLowerCase().includes(normalizedQuery) ||
+      pharmacy.address?.toLowerCase().includes(normalizedQuery) ||
+      pharmacy.notes?.toLowerCase().includes(normalizedQuery)
+    );
+  });
 
-      const response = await fetch(`${API_BASE_URL}/orders`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${localStorage.getItem('token')}`
-        },
-        body: JSON.stringify(orderData)
-      });
-
-      const result = await response.json();
-      if (result.success) {
-        alert(`Order created successfully! Order Number: ${result.data.orderNumber}`);
-        setCart([]);
-        setIsCartOpen(false);
-      } else {
-        alert(`Order failed: ${result.message}`);
-      }
-    } catch (error) {
-      console.error('Error creating order:', error);
-      alert('Error creating order. Please try again.');
-    }
-  };
-
-  const getCartTotal = () => {
-    return cart.reduce((total, item) => total + (item.unitPrice * item.quantity), 0).toFixed(2);
-  };
-
-  const getLocalCartCount = () => {
-    return cart.reduce((total, item) => total + item.quantity, 0);
-  };
+  const filteredMedicines = availableMedicines.filter((medicine) => {
+    if (!normalizedQuery) return true;
+    return (
+      medicine.name?.toLowerCase().includes(normalizedQuery) ||
+      medicine.category?.toLowerCase().includes(normalizedQuery) ||
+      medicine.manufacturer?.toLowerCase().includes(normalizedQuery)
+    );
+  });
 
   if (loading) {
     return (
@@ -163,31 +146,41 @@ export default function PharmaciesPage() {
       <Navigation />
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        <div className="mb-8">
-          <h1 className="text-3xl font-bold mb-2">Pharmacies</h1>
-          <p className="text-muted-foreground">
-            Find local pharmacies in Nabha and surrounding areas for medicine delivery
-          </p>
+        <div className="mb-8 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+          <div>
+            <h1 className="text-3xl font-bold mb-2">Pharmacies</h1>
+            <p className="text-muted-foreground">
+              Find local pharmacies in Nabha and surrounding areas for medicine delivery
+            </p>
+          </div>
+          <Button variant="outline" onClick={() => setIsCartOpen(true)}>
+            <ShoppingCart className="mr-2 h-4 w-4" />
+            Cart ({getCartCount()})
+          </Button>
         </div>
 
         <div className="grid md:grid-cols-4 gap-4 mb-8">
           <div className="md:col-span-2">
             <div className="relative">
               <Search className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
-              <Input placeholder="Search medicines or pharmacy name..." className="pl-10" />
+              <Input
+                placeholder="Search medicines or pharmacy name..."
+                className="pl-10"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+              />
             </div>
           </div>
 
-          <Button 
-            className="w-full"
-            onClick={() => setIsPrescriptionUploadOpen(true)}
-          >
+          <Button className="w-full" onClick={() => setIsPrescriptionUploadOpen(true)}>
             <Pill className="mr-2 h-4 w-4" />
             Upload Prescription
           </Button>
-          <Button variant="outline" className="w-full">
-            <Phone className="mr-2 h-4 w-4" />
-            Emergency Order
+          <Button variant="outline" className="w-full" asChild>
+            <a href="tel:108">
+              <Phone className="mr-2 h-4 w-4" />
+              Emergency Order (108)
+            </a>
           </Button>
         </div>
 
@@ -196,28 +189,31 @@ export default function PharmaciesPage() {
             <div className="flex items-center justify-between mb-6">
               <h2 className="text-2xl font-semibold">Local Pharmacies</h2>
               <Badge variant="secondary" className="bg-green-100 text-green-800">
-                {pharmacies.length} pharmacies available
+                {filteredPharmacies.length} pharmacies available
               </Badge>
             </div>
 
             <div className="space-y-6">
-              {pharmacies.length === 0 ? (
+              {filteredPharmacies.length === 0 ? (
                 <Card>
                   <CardContent className="text-center py-8">
-                    <p className="text-muted-foreground">No pharmacies available</p>
+                    <p className="text-muted-foreground">
+                      {searchQuery ? 'No pharmacies match your search.' : 'No pharmacies available'}
+                    </p>
                   </CardContent>
                 </Card>
               ) : (
-                pharmacies.map((pharmacy) => (
+                filteredPharmacies.map((pharmacy) => (
                   <Card
                     key={pharmacy._id}
+                    onClick={() => handleSelectPharmacy(pharmacy)}
                     className={`cursor-pointer transition-all ${
-                      selectedPharmacy?._id === pharmacy._id ? "ring-2 ring-primary" : "hover:shadow-lg"
+                      selectedPharmacy?._id === pharmacy._id ? 'ring-2 ring-primary' : 'hover:shadow-lg'
                     }`}
                   >
                     <CardContent className="p-6">
                       <div className="flex gap-4">
-                        <div className="w-20 h-20 rounded-lg bg-primary/10 flex items-center justify-center">
+                        <div className="w-20 h-20 rounded-lg bg-primary/10 flex items-center justify-center shrink-0">
                           <Pill className="h-10 w-10 text-primary" />
                         </div>
                         <div className="flex-1">
@@ -233,10 +229,7 @@ export default function PharmaciesPage() {
                                 <Star className="h-4 w-4 fill-yellow-400 text-yellow-400" />
                                 <span className="font-medium">{pharmacy.rating || '4.5'}</span>
                               </div>
-                              <Badge 
-                                variant="secondary" 
-                                className="bg-green-100 text-green-700"
-                              >
+                              <Badge variant="secondary" className="bg-green-100 text-green-700">
                                 Open
                               </Badge>
                             </div>
@@ -260,18 +253,24 @@ export default function PharmaciesPage() {
                           </div>
 
                           <div className="flex gap-2">
-                            <Button 
-                              size="sm" 
-                              onClick={() => setIsCartOpen(true)}
+                            <Button
+                              size="sm"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setIsCartOpen(true);
+                              }}
                             >
                               <Pill className="mr-2 h-4 w-4" />
                               Order Medicines
                             </Button>
                             {pharmacy.phone && (
-                              <Button 
-                                size="sm" 
+                              <Button
+                                size="sm"
                                 variant="outline"
-                                onClick={() => window.open(`tel:${pharmacy.phone}`, '_self')}
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  window.open(`tel:${pharmacy.phone}`, '_self');
+                                }}
                               >
                                 <Phone className="mr-2 h-4 w-4" />
                                 Call Now
@@ -291,49 +290,59 @@ export default function PharmaciesPage() {
             <Card>
               <CardHeader>
                 <CardTitle>Quick Medicine Order</CardTitle>
-                <CardDescription>Order common medicines instantly</CardDescription>
+                <CardDescription>
+                  {selectedPharmacy
+                    ? `Live stock for ${selectedPharmacy.name}`
+                    : 'Order common medicines with live stock status'}
+                </CardDescription>
               </CardHeader>
               <CardContent className="space-y-4">
                 <div className="space-y-3">
-                  {availableMedicines.map((medicine) => (
-                    <div key={medicine._id} className="flex items-center justify-between p-3 border rounded-lg">
-                      <div className="flex-1">
-                        <h4 className="font-medium text-sm">{medicine.name}</h4>
-                        <p className="text-xs text-muted-foreground">{medicine.price}</p>
-                        <p className="text-xs text-muted-foreground">Stock: {medicine.quantity}</p>
+                  {filteredMedicines.length === 0 ? (
+                    <p className="text-sm text-muted-foreground text-center py-4">
+                      No medicines match your search.
+                    </p>
+                  ) : (
+                    filteredMedicines.map((medicine) => (
+                      <div
+                        key={medicine._id}
+                        className="flex items-center justify-between p-3 border rounded-lg"
+                      >
+                        <div className="flex-1">
+                          <h4 className="font-medium text-sm">{medicine.name}</h4>
+                          <p className="text-xs text-muted-foreground">{medicine.price}</p>
+                          <p className="text-xs text-muted-foreground">Stock: {medicine.quantity}</p>
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <Badge
+                            variant="outline"
+                            className={
+                              medicine.availability === 'In Stock'
+                                ? 'bg-green-100 text-green-800'
+                                : medicine.availability === 'Limited Stock'
+                                ? 'bg-orange-100 text-orange-800'
+                                : 'bg-red-100 text-red-800'
+                            }
+                          >
+                            {medicine.availability}
+                          </Badge>
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            className="text-xs"
+                            onClick={() => handleAddMedicine(medicine)}
+                            disabled={medicine.availability === 'Out of Stock' || medicine.unitPrice == null}
+                          >
+                            Add
+                          </Button>
+                        </div>
                       </div>
-                      <div className="flex items-center gap-2">
-                        <Badge
-                          variant="outline"
-                          className={
-                            medicine.availability === "In Stock"
-                              ? "bg-green-100 text-green-800"
-                              : medicine.availability === "Limited Stock"
-                              ? "bg-orange-100 text-orange-800"
-                              : "bg-red-100 text-red-800"
-                          }
-                        >
-                          {medicine.availability}
-                        </Badge>
-                        <Button 
-                          size="sm" 
-                          variant="outline" 
-                          className="text-xs"
-                          onClick={() => addToLocalCart(medicine)}
-                          disabled={medicine.availability === "Out of Stock"}
-                        >
-                          Add
-                        </Button>
-                      </div>
-                    </div>
-                  ))}
+                    ))
+                  )}
                 </div>
-                <Button 
-                  className="w-full" 
-                  onClick={() => setIsCartOpen(true)}
-                >
+                <Button className="w-full" onClick={() => setIsCartOpen(true)}>
                   <ShoppingCart className="mr-2 h-4 w-4" />
-                  View Cart ({getLocalCartCount()})
+                  View Cart ({getCartCount()})
                 </Button>
               </CardContent>
             </Card>
@@ -347,21 +356,24 @@ export default function PharmaciesPage() {
                 <p className="text-sm text-muted-foreground mb-4">
                   Need urgent medicines? Call our emergency hotline for immediate assistance.
                 </p>
-                <Button variant="destructive" className="w-full">
-                  <Phone className="mr-2 h-4 w-4" />
-                  Call Emergency: 108
+                <Button variant="destructive" className="w-full" asChild>
+                  <a href="tel:108">
+                    <Phone className="mr-2 h-4 w-4" />
+                    Call Emergency: 108
+                  </a>
                 </Button>
               </CardContent>
             </Card>
           </div>
         </div>
       </div>
-      
+
       <CartModal />
 
-      <PrescriptionUpload 
+      <PrescriptionUpload
         isOpen={isPrescriptionUploadOpen}
         onClose={() => setIsPrescriptionUploadOpen(false)}
+        pharmacyId={selectedPharmacy?._id || null}
       />
     </div>
   );
