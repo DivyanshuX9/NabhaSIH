@@ -2,7 +2,7 @@
 
 A low-bandwidth-first rural healthcare platform for Nabha, Punjab, powered by **LangChain**, **Groq LLMs**, **Cloudflare Workers + Vectorize**, **Node.js/Express**, and **React (Vite)**.
 
-- **Repository:** https://github.com/DivyanshuX9/NabhaSIH_
+- **Repository:** https://github.com/DivyanshuX9/NabhaSIH
 - **Live Frontend (Render):** https://nabha-sih-frontend.onrender.com
 - **Live Guest Showcase Login:** https://nabha-sih-frontend.onrender.com/login
 - **Live Backend API (Render):** https://nabha-sih-backend.onrender.com
@@ -60,7 +60,7 @@ Visit https://nabha-sih-frontend.onrender.com/login to launch pre-seeded clinica
 ## Project Structure
 
 ```
-NabhaSIH_/
+NabhaSIH/
 ├── frontend/          # React 18 + Vite + Tailwind + i18next (EN/HI/PA)
 ├── backend/           # Express API, Socket.IO alerts, Mongoose + showcaseStore fallback
 ├── cf-ai-worker/      # TypeScript Cloudflare Worker (@langchain/groq + Workers AI + Vectorize)
@@ -138,4 +138,4 @@ python eval/run_eval.py
 
 ## License
 
-This project is licensed under the ISC License. See https://github.com/DivyanshuX9/NabhaSIH_ for source code and deployments.
+This project is licensed under the ISC License. See https://github.com/DivyanshuX9/NabhaSIH for source code and deployments.

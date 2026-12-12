@@ -185,4 +185,70 @@ describe('Showcase in-memory fallback when MongoDB is disconnected', () => {
     assert.equal(updatedItem.stockStatus, 'healthy');
     assert.equal(updatedItem.quantity, missingItem.shortfall);
   });
+
+  it('supports doctor-to-patient video call lifecycle offline from MongoDB', async () => {
+    const [, patRes] = await Promise.all([
+      Promise.resolve(),
+      fetch(`${apiBaseUrl}/api/auth/guest-login`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ role: 'patient' })
+      })
+    ]);
+    const patJson = await patRes.json();
+
+    const docRes = await fetch(`${apiBaseUrl}/api/auth/guest-login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ role: 'doctor' })
+    });
+    const docJson = await docRes.json();
+
+    const listPatients = await fetch(`${apiBaseUrl}/api/video-calls/patients`, {
+      headers: { Authorization: `Bearer ${docJson.token}` }
+    });
+    assert.equal(listPatients.status, 200);
+    const patientsJson = await listPatients.json();
+    assert.ok(patientsJson.patients.length >= 1);
+
+    const startRes = await fetch(`${apiBaseUrl}/api/video-calls/start`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${docJson.token}`
+      },
+      body: JSON.stringify({ patientPhone: patJson.user.phone })
+    });
+    assert.equal(startRes.status, 200);
+    const startJson = await startRes.json();
+    assert.ok(startJson.callId);
+    assert.ok(startJson.roomId);
+
+    const pendingRes = await fetch(`${apiBaseUrl}/api/video-calls/pending`, {
+      headers: { Authorization: `Bearer ${patJson.token}` }
+    });
+    assert.equal(pendingRes.status, 200);
+    const pendingJson = await pendingRes.json();
+    assert.equal(pendingJson.call.callId, startJson.callId);
+
+    const respondRes = await fetch(`${apiBaseUrl}/api/video-calls/respond`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${patJson.token}`
+      },
+      body: JSON.stringify({ callId: startJson.callId, response: 'accept' })
+    });
+    assert.equal(respondRes.status, 200);
+
+    const endRes = await fetch(`${apiBaseUrl}/api/video-calls/end`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${docJson.token}`
+      },
+      body: JSON.stringify({ callId: startJson.callId })
+    });
+    assert.equal(endRes.status, 200);
+  });
 });

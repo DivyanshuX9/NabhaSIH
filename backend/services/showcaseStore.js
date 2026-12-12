@@ -84,7 +84,8 @@ const state = {
   onlinePrescriptions: [],
   alerts: [],
   orders: [],
-  restockOrders: []
+  restockOrders: [],
+  videoCalls: []
 };
 
 function ensureShowcaseSeeded() {
@@ -796,12 +797,125 @@ function receiveRestockOrder(orderId) {
   return order;
 }
 
-function deleteStock(stockId) {
+function listPatientsForVideoCall() {
   ensureShowcaseSeeded();
-  const idx = state.stocks.findIndex((s) => String(s._id) === String(stockId));
-  if (idx === -1) return false;
-  state.stocks.splice(idx, 1);
-  return true;
+  return state.users
+    .filter((u) => u.role === 'patient')
+    .slice(0, 20)
+    .map((p) => ({
+      name: `${p.firstName} ${p.lastName}`.trim(),
+      phone: p.phone,
+      village: p.village
+    }));
+}
+
+function findPatientByPhone(patientPhone) {
+  ensureShowcaseSeeded();
+  const normalized = String(patientPhone || '').replace(/\D/g, '');
+  const patients = state.users.filter((u) => u.role === 'patient');
+  let match = patients.find((p) => p.phone === patientPhone || p.phone === normalized);
+  if (!match && normalized.length >= 10) {
+    const last10 = normalized.slice(-10);
+    match = patients.find((p) => String(p.phone || '').replace(/\D/g, '').endsWith(last10));
+  }
+  return match || null;
+}
+
+function createVideoCall({ doctorId, patientPhone, io }) {
+  ensureShowcaseSeeded();
+  const doctor = findUserById(doctorId);
+  if (!doctor || doctor.role !== 'doctor') {
+    return { error: 'Only doctors can start calls', status: 403 };
+  }
+  const patient = findPatientByPhone(patientPhone);
+  if (!patient) {
+    return { error: 'Patient not found with this phone number', status: 404 };
+  }
+
+  const roomId = crypto.randomUUID();
+  const call = {
+    _id: makeObjectId('65fb'),
+    doctorId: doctor._id,
+    patientId: patient._id,
+    roomId,
+    status: 'pending',
+    createdAt: new Date()
+  };
+  state.videoCalls.unshift(call);
+
+  const callData = {
+    callId: call._id,
+    roomId,
+    doctor: {
+      name: `${doctor.firstName} ${doctor.lastName}`.trim(),
+      specialization: doctor.specialization || 'General Medicine'
+    }
+  };
+  if (io) {
+    io.to(`patient_${patient._id}`).emit('incomingCall', callData);
+  }
+
+  return {
+    call,
+    patient: { name: `${patient.firstName} ${patient.lastName}`.trim(), phone: patient.phone }
+  };
+}
+
+function getPendingVideoCallForPatient(patientId) {
+  ensureShowcaseSeeded();
+  const call = state.videoCalls.find(
+    (c) => String(c.patientId) === String(patientId) && c.status === 'pending'
+  );
+  if (!call) return null;
+  const doctor = findUserById(call.doctorId);
+  return {
+    callId: call._id,
+    roomId: call.roomId,
+    doctor: {
+      name: doctor ? `${doctor.firstName} ${doctor.lastName}`.trim() : 'Nabha Doctor',
+      specialization: doctor?.specialization || 'General Medicine'
+    }
+  };
+}
+
+function respondVideoCall({ callId, patientId, response, io }) {
+  ensureShowcaseSeeded();
+  const call = state.videoCalls.find((c) => String(c._id) === String(callId));
+  if (!call) return { error: 'Call not found', status: 404 };
+  if (String(call.patientId) !== String(patientId)) {
+    return { error: 'Unauthorized - not your call', status: 403 };
+  }
+  if (response === 'accept') {
+    call.status = 'active';
+    call.startTime = new Date();
+  } else {
+    call.status = 'rejected';
+  }
+  if (io) {
+    io.to(`doctor_${call.doctorId}`).emit('callResponse', {
+      callId: call._id,
+      response,
+      roomId: call.roomId
+    });
+  }
+  return { call };
+}
+
+function endVideoCall({ callId, userId, io }) {
+  ensureShowcaseSeeded();
+  const call = state.videoCalls.find((c) => String(c._id) === String(callId));
+  if (!call) return { error: 'Call not found', status: 404 };
+  if (String(call.doctorId) !== String(userId) && String(call.patientId) !== String(userId)) {
+    return { error: 'Unauthorized', status: 403 };
+  }
+  call.status = 'ended';
+  call.endTime = new Date();
+  const otherUserId = String(call.doctorId) === String(userId) ? call.patientId : call.doctorId;
+  const userType = String(call.doctorId) === String(userId) ? 'patient' : 'doctor';
+  if (io) {
+    io.to(`${userType}_${otherUserId}`).emit('callEnded', { callId: call._id });
+  }
+  return { call };
 }
 
 function updateStock(stockId, patch) {
@@ -867,6 +981,14 @@ function updateOrderStatus(orderId, status, pharmacistId, io) {
   return populated;
 }
 
+function deleteStock(stockId) {
+  ensureShowcaseSeeded();
+  const idx = state.stocks.findIndex((s) => String(s._id) === String(stockId));
+  if (idx === -1) return false;
+  state.stocks.splice(idx, 1);
+  return true;
+}
+
 module.exports = {
   SHOWCASE_IDS,
   SHOWCASE_ACCOUNTS,
@@ -899,6 +1021,11 @@ module.exports = {
   listRestockOrders,
   createRestockOrder,
   receiveRestockOrder,
+  listPatientsForVideoCall,
+  createVideoCall,
+  getPendingVideoCallForPatient,
+  respondVideoCall,
+  endVideoCall,
   listOrders,
   createOrder,
   updateOrderStatus

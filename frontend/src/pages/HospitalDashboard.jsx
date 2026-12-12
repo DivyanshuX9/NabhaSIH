@@ -56,6 +56,7 @@ export default function HospitalDashboard() {
   const [rxMessage, setRxMessage] = useState('');
   const [rxError, setRxError] = useState('');
   const [loadingPatients, setLoadingPatients] = useState(false);
+  const [activeCallInvite, setActiveCallInvite] = useState(null);
   const [aiChatOpen, setAiChatOpen] = useState(false);
   const [loading, setLoading] = useState(true);
   const socketRef = useRef(null);
@@ -175,7 +176,11 @@ export default function HospitalDashboard() {
 
       if (data.success) {
         localStorage.setItem('currentCallId', data.callId);
-        alert(`Call initiated to ${data.patient.name}. Waiting for patient to accept...`);
+        setActiveCallInvite({
+          callId: data.callId,
+          roomId: data.roomId,
+          patientName: data.patient?.name || patientPhone.trim(),
+        });
       } else {
         alert(data.message || 'Failed to start call');
         setIsStartingCall(false);
@@ -340,8 +345,33 @@ export default function HospitalDashboard() {
                     className="w-full"
                   >
                     <Video className="mr-2 h-4 w-4" />
-                    {isStartingCall ? 'Starting Call...' : 'Start Video Call'}
+                    {isStartingCall ? 'Ringing Patient...' : 'Start Video Call'}
                   </Button>
+                  {activeCallInvite && (
+                    <div className="rounded-lg border border-primary/30 bg-secondary/70 p-3 space-y-2 text-xs">
+                      <p className="font-semibold text-foreground">
+                        Calling {activeCallInvite.patientName} — Waiting for accept
+                      </p>
+                      <div className="flex flex-wrap gap-2">
+                        <Button
+                          size="sm"
+                          onClick={() => navigate(`/video-room/${activeCallInvite.roomId}`)}
+                        >
+                          Enter Video Room Now
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() => {
+                            setActiveCallInvite(null);
+                            setIsStartingCall(false);
+                          }}
+                        >
+                          Dismiss
+                        </Button>
+                      </div>
+                    </div>
+                  )}
                 </CardContent>
               </Card>
 

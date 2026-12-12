@@ -9,13 +9,17 @@ import { HealthChatbot } from '../components/HealthChatbot';
 import { PrescriptionUpload } from '../components/PrescriptionUpload';
 import { DoctorConsultation } from '../components/DoctorConsultation';
 import { CartModal } from '../components/CartModal';
+import IncomingCallModal from '../components/IncomingCallModal';
 import { useAuth } from '../context/AuthContext';
 import {
   appointmentAPI,
   prescriptionAPI,
   onlinePrescriptionAPI,
   healthDataAPI,
+  videoCallAPI,
+  SOCKET_URL,
 } from '../lib/api';
+import io from 'socket.io-client';
 import {
   Calendar,
   Clock,
@@ -66,6 +70,7 @@ export default function PatientDashboard() {
   const [uploadOpen, setUploadOpen] = useState(false);
   const [consultationOpen, setConsultationOpen] = useState(false);
   const [selectedPrescription, setSelectedPrescription] = useState(null);
+  const [incomingCall, setIncomingCall] = useState(null);
   const { t } = useTranslation('patient');
   const navigate = useNavigate();
 
@@ -94,6 +99,69 @@ export default function PatientDashboard() {
   useEffect(() => {
     fetchData();
   }, [fetchData]);
+
+  useEffect(() => {
+    if (!patientId) return;
+    let active = true;
+
+    const socket = io(SOCKET_URL, {
+      transports: ['websocket', 'polling'],
+    });
+
+    socket.on('connect', () => {
+      socket.emit('joinPatientRoom', patientId);
+    });
+
+    socket.on('incomingCall', (callData) => {
+      if (active && callData?.callId) {
+        setIncomingCall(callData);
+      }
+    });
+
+    const checkPendingCall = async () => {
+      try {
+        const res = await videoCallAPI.getPendingCall();
+        if (active && res.data?.call) {
+          setIncomingCall(res.data.call);
+        }
+      } catch {
+        // Ignore transient network failures in low-bandwidth mode
+      }
+    };
+
+    checkPendingCall();
+    const pollTimer = setInterval(checkPendingCall, 12000);
+
+    return () => {
+      active = false;
+      clearInterval(pollTimer);
+      socket.disconnect();
+    };
+  }, [patientId]);
+
+  const handleAcceptIncomingCall = async () => {
+    if (!incomingCall) return;
+    try {
+      const res = await videoCallAPI.respondToCall(incomingCall.callId, 'accept');
+      localStorage.setItem('currentCallId', incomingCall.callId);
+      const roomId = res.data?.roomId || incomingCall.roomId;
+      setIncomingCall(null);
+      navigate(`/video-room/${roomId}`);
+    } catch (error) {
+      console.error('Accept call failed:', error);
+    }
+  };
+
+  const handleRejectIncomingCall = async () => {
+    if (!incomingCall) return;
+    try {
+      await videoCallAPI.respondToCall(incomingCall.callId, 'reject');
+    } catch (error) {
+      console.error('Reject call failed:', error);
+    } finally {
+      setIncomingCall(null);
+    }
+  };
 
   const getStatusColor = (status) => {
     switch (status) {
@@ -620,6 +688,12 @@ export default function PatientDashboard() {
         }}
       />
       <CartModal />
+      <IncomingCallModal
+        isOpen={Boolean(incomingCall)}
+        callData={incomingCall}
+        onAccept={handleAcceptIncomingCall}
+        onReject={handleRejectIncomingCall}
+      />
     </div>
   );
 }

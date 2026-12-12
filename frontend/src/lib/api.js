@@ -101,6 +101,7 @@ export const userAPI = {
 
 export const videoCallAPI = {
   getPatients: () => api.get('/video-calls/patients'),
+  getPendingCall: () => api.get('/video-calls/pending'),
   startCall: (patientPhone) => api.post('/video-calls/start', { patientPhone }),
   respondToCall: (callId, response) => api.post('/video-calls/respond', { callId, response }),
   endCall: (callId) => api.post('/video-calls/end', { callId }),
