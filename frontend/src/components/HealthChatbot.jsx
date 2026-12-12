@@ -71,9 +71,12 @@ function buildOfflineFallback(query, preferredLang, serverFallback) {
   };
 }
 
-export const HealthChatbot = ({ isOpen, onClose }) => {
+export const HealthChatbot = ({ isOpen, onClose, targetPatient = null }) => {
   const { user } = useAuth();
   const [language, setLanguage] = useState('auto');
+  const [showEvals, setShowEvals] = useState(false);
+  const [evalSummary, setEvalSummary] = useState(null);
+  const [evalLoading, setEvalLoading] = useState(false);
   const [messages, setMessages] = useState([
     {
       role: 'assistant',
@@ -106,6 +109,22 @@ export const HealthChatbot = ({ isOpen, onClose }) => {
     }
   }, [messages, loading]);
 
+  const loadEvals = async () => {
+    const next = !showEvals;
+    setShowEvals(next);
+    if (next && !evalSummary && !evalLoading) {
+      setEvalLoading(true);
+      try {
+        const res = await aiAPI.getEvalSummary();
+        setEvalSummary(res.data?.data || res.data || null);
+      } catch {
+        setEvalSummary({ unavailable: true });
+      } finally {
+        setEvalLoading(false);
+      }
+    }
+  };
+
   const handleSend = async () => {
     if (!input.trim() || loading) return;
 
@@ -120,7 +139,9 @@ export const HealthChatbot = ({ isOpen, onClose }) => {
     setLoading(true);
 
     try {
-      const patientId = user?.role === 'patient' ? user.id || user._id || null : null;
+      const patientId =
+        targetPatient?.id ||
+        (user?.role === 'patient' ? user.id || user._id || null : null);
       const res = await aiAPI.triage({
         patientId,
         query: userMessage,
@@ -139,6 +160,8 @@ export const HealthChatbot = ({ isOpen, onClose }) => {
           redFlag: Boolean(data.red_flag || data.escalation?.required),
           redFlagReasons: data.red_flag_reasons || [],
           escalation: data.escalation || null,
+          doctorForwarded: Boolean(data.doctor_forwarded),
+          forwardedDoctor: data.forwarded_doctor || null,
           citations: Array.isArray(data.citations) ? data.citations : [],
           patientContextUsed: data.patient_context_used || null,
           clinicalChecks: data.clinical_checks || null,
@@ -194,12 +217,23 @@ export const HealthChatbot = ({ isOpen, onClose }) => {
                 AI Clinical Triage Assistant
               </CardTitle>
               <p className="text-xs text-muted-foreground">
-                Multilingual EN / हिंदी / ਪੰਜਾਬੀ • Patient-aware guidance
+                {targetPatient?.name
+                  ? `Patient Context: ${targetPatient.name}`
+                  : 'Multilingual EN / हिंदी / ਪੰਜਾਬੀ • Patient-aware guidance'}
               </p>
             </div>
           </div>
 
           <div className="flex items-center gap-2">
+            <Button
+              type="button"
+              variant={showEvals ? 'default' : 'outline'}
+              size="sm"
+              onClick={loadEvals}
+              className="h-8 text-xs px-2.5"
+            >
+              RAG Evals
+            </Button>
             <label htmlFor="triage-language" className="sr-only">
               Language
             </label>
@@ -222,6 +256,80 @@ export const HealthChatbot = ({ isOpen, onClose }) => {
         </CardHeader>
 
         <CardContent className="flex-1 flex flex-col p-4 bg-white overflow-hidden">
+          {showEvals && (
+            <section
+              aria-label="RAG Architecture and Evaluation Metrics"
+              className="mb-3 rounded-lg border border-slate-200 bg-slate-50 p-3 text-xs space-y-2"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="font-semibold text-slate-900">
+                  RAG Vector Store &amp; Evaluation Showcase
+                </span>
+                {evalSummary && !evalSummary.unavailable && (
+                  <span className="rounded-full bg-emerald-100 text-emerald-900 px-2 py-0.5 font-medium">
+                    {evalSummary.vector_store === 'cloudflare_vectorize'
+                      ? `Cloudflare Vectorize (${evalSummary.cloudflare_vectorize_index})`
+                      : 'Local Hybrid Vector Store'}
+                    {' • '}
+                    {evalSummary.mode}
+                  </span>
+                )}
+              </div>
+              {evalLoading && <p className="text-muted-foreground">Loading RAG evaluation report...</p>}
+              {evalSummary?.unavailable && (
+                <p className="text-muted-foreground">Evaluation summary unavailable offline.</p>
+              )}
+              {evalSummary && !evalSummary.unavailable && (
+                <>
+                  <div className="text-slate-700">
+                    Indexed KB: <strong>{evalSummary.knowledge_base?.total_documents ?? 0}</strong> docs (
+                    {evalSummary.knowledge_base?.curated_icmr_who ?? 0} Curated ICMR/WHO +{' '}
+                    {evalSummary.knowledge_base?.medquad_nih ?? 0} NIH MedQuAD)
+                  </div>
+                  {evalSummary.eval_report?.metrics && (
+                    <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                      {Object.entries(evalSummary.eval_report.metrics).map(([metric, score]) => (
+                        <div key={metric} className="rounded border bg-white px-2 py-1.5">
+                          <div className="text-[11px] text-muted-foreground capitalize">
+                            {metric.replace(/_/g, ' ')}
+                          </div>
+                          <div className="font-semibold text-slate-900 tabular-nums">
+                            {(Number(score) * 100).toFixed(1)}%
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </>
+              )}
+            </section>
+          )}
+
+          {messages.length === 1 && (
+            <div className="flex flex-wrap gap-1.5 mb-3">
+              {(targetPatient?.id
+                ? [
+                    'Summarize this patient’s vitals trend and medication risks',
+                    'Are Metformin and Losartan interacting with current fever?',
+                  ]
+                : [
+                    'Check my latest vitals & medicines — mereko kamzori hai',
+                    'mereko bukhar hai 2 dinn se',
+                    'I have severe chest pain and sweating',
+                  ]
+              ).map((promptText, pIdx) => (
+                <button
+                  key={pIdx}
+                  type="button"
+                  onClick={() => setInput(promptText)}
+                  className="rounded-full border border-slate-200 bg-slate-50 hover:bg-slate-100 px-2.5 py-1 text-[11px] text-slate-800 transition-colors"
+                >
+                  {promptText}
+                </button>
+              ))}
+            </div>
+          )}
+
           <section
             ref={scrollRef}
             aria-live="polite"
@@ -283,6 +391,13 @@ export const HealthChatbot = ({ isOpen, onClose }) => {
                               <li key={rIdx}>{reason}</li>
                             ))}
                           </ul>
+                        )}
+                        {msg.doctorForwarded && (
+                          <div className="mt-2 rounded border border-red-300 bg-white/80 px-2.5 py-1.5 text-xs font-medium text-red-950">
+                            Critical Alert Forwarded to{' '}
+                            {msg.forwardedDoctor?.name || 'On-Call Doctor'}
+                            {msg.forwardedDoctor?.hospital ? ` (${msg.forwardedDoctor.hospital})` : ''}
+                          </div>
                         )}
                       </aside>
                     )}

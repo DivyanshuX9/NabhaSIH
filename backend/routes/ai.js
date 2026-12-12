@@ -1,6 +1,10 @@
 const express = require('express');
 const jwt = require('jsonwebtoken');
+const mongoose = require('mongoose');
 const User = require('../models/User');
+const HealthData = require('../models/HealthData');
+const Alert = require('../models/Alert');
+const Appointment = require('../models/Appointment');
 const { auth, authorize } = require('../middleware/auth');
 const { getJwtSecret } = require('../config/env');
 const aiClient = require('../services/aiClient');
@@ -57,6 +61,103 @@ async function optionalStrictAuth(req, res, next) {
   }
 }
 
+async function forwardCriticalTriageToDoctors({ patientId, query, triageResult, io }) {
+  if (!patientId || !triageResult?.red_flag) return null;
+  if (mongoose.connection.readyState !== 1) return null;
+
+  try {
+    const patient = await User.findById(patientId).select('-password');
+    if (!patient) return null;
+
+    // Prioritize doctor from patient's recent/scheduled appointment
+    const recentAppt = await Appointment.findOne({ patient: patient._id }).sort({ createdAt: -1 });
+    let doctors = await User.find({ role: 'doctor' }).select('-password');
+    if (!doctors.length) return null;
+
+    if (recentAppt?.doctor) {
+      const assigned = doctors.find((d) => String(d._id) === String(recentAppt.doctor));
+      if (assigned) {
+        doctors = [assigned, ...doctors.filter((d) => String(d._id) !== String(assigned._id))];
+      }
+    }
+
+    let latestHealth = await HealthData.findOne({ patient: patient._id }).sort({ timestamp: -1, createdAt: -1 });
+    const reported = triageResult?.clinical_checks?.reported_vitals || {};
+    if (!latestHealth) {
+      latestHealth = await HealthData.create({
+        patient: patient._id,
+        heartRate: Number(reported.heartRate || 105),
+        temperature: Number(reported.temperature || 99.5),
+        oxygenSaturation: Number(reported.oxygenSaturation || 95),
+        bloodPressure: reported.bloodPressure || { systolic: 130, diastolic: 85 },
+        deviceId: 'ai-triage-escalation'
+      });
+    }
+
+    const patientName = `${patient.firstName || ''} ${patient.lastName || ''}`.trim() || 'Patient';
+    const reasons = (triageResult.red_flag_reasons || []).join('; ') || 'Critical triage indicator';
+    const spo2 = reported.oxygenSaturation ?? latestHealth.oxygenSaturation;
+    const temp = reported.temperature ?? latestHealth.temperature;
+    const sysBp = reported.bloodPressure?.systolic ?? latestHealth.bloodPressure?.systolic;
+
+    let alertType = 'HIGH_HEART_RATE';
+    let value = latestHealth.heartRate || 110;
+    let threshold = 120;
+    if (typeof spo2 === 'number' && spo2 < 90) {
+      alertType = 'LOW_OXYGEN';
+      value = spo2;
+      threshold = 90;
+    } else if (typeof temp === 'number' && temp > 100.4) {
+      alertType = 'HIGH_TEMPERATURE';
+      value = temp;
+      threshold = 100.4;
+    } else if (typeof sysBp === 'number' && sysBp > 140) {
+      alertType = 'HIGH_BLOOD_PRESSURE';
+      value = sysBp;
+      threshold = 140;
+    }
+
+    const primaryDoc = doctors[0];
+    const alert = await Alert.create({
+      patient: patient._id,
+      doctor: primaryDoc._id,
+      healthData: latestHealth._id,
+      type: alertType,
+      severity: triageResult.urgency === 'emergency' ? 'CRITICAL' : 'HIGH',
+      message: `🚨 AI Triage (${String(triageResult.urgency).toUpperCase()}) — ${patientName}: ${reasons} | Query: "${String(query).slice(0, 120)}"`,
+      value,
+      threshold,
+      status: 'ACTIVE'
+    });
+
+    if (io) {
+      doctors.forEach((doc) => {
+        io.to(`doctor_${doc._id}`).emit('newAlert', {
+          alert,
+          patient,
+          healthData: latestHealth,
+          source: 'ai_triage',
+          triageUrgency: triageResult.urgency,
+          redFlagReasons: triageResult.red_flag_reasons || []
+        });
+      });
+    }
+
+    return {
+      alertId: String(alert._id),
+      doctor: {
+        id: String(primaryDoc._id),
+        name: `Dr. ${primaryDoc.firstName || ''} ${primaryDoc.lastName || ''}`.trim(),
+        specialization: primaryDoc.specialization || 'General Medicine',
+        hospital: primaryDoc.hospital || 'Nabha Civil Hospital'
+      }
+    };
+  } catch (err) {
+    console.error('Critical triage forwarding error:', err.message);
+    return null;
+  }
+}
+
 router.get('/health', async (req, res) => {
   try {
     const health = await aiClient.checkHealth();
@@ -98,9 +199,24 @@ router.post('/triage', optionalStrictAuth, async (req, res) => {
       history: Array.isArray(req.body?.history) ? req.body.history : []
     });
 
+    let forwarded = null;
+    if (result?.red_flag && (result.urgency === 'emergency' || result.urgency === 'urgent') && boundPatientId) {
+      forwarded = await forwardCriticalTriageToDoctors({
+        patientId: boundPatientId,
+        query,
+        triageResult: result,
+        io: req.app.get('io') || req.io
+      });
+    }
+
     return res.json({
       success: true,
-      data: result
+      data: {
+        ...result,
+        doctor_forwarded: Boolean(forwarded),
+        forwarded_doctor: forwarded ? forwarded.doctor : null,
+        alert_id: forwarded ? forwarded.alertId : null
+      }
     });
   } catch (error) {
     if (!error.isUnavailable) {
@@ -158,6 +274,22 @@ router.post('/soap-brief', auth, authorize('doctor', 'admin'), async (req, res) 
       success: false,
       code: 'AI_SERVICE_UNAVAILABLE',
       message: 'SOAP brief service unavailable'
+    });
+  }
+});
+
+router.get('/eval-summary', async (req, res) => {
+  try {
+    const summary = await aiClient.getEvalSummary();
+    return res.json({
+      success: true,
+      data: summary
+    });
+  } catch (error) {
+    return res.status(503).json({
+      success: false,
+      code: 'AI_SERVICE_UNAVAILABLE',
+      message: error.message || 'Evaluation summary unavailable'
     });
   }
 });

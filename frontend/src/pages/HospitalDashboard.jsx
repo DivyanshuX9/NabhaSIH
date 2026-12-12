@@ -21,6 +21,7 @@ import { DoctorAlerts } from '../components/DoctorAlerts';
 import { DoctorQueue } from '../components/DoctorQueue';
 import { DoctorConsultationView } from '../components/DoctorConsultationView';
 import { DoctorSoapBrief } from '../components/DoctorSoapBrief';
+import { HealthChatbot } from '../components/HealthChatbot';
 import {
   Users,
   Calendar,
@@ -28,6 +29,7 @@ import {
   Pill,
   Stethoscope,
   Video,
+  MessageCircle,
 } from 'lucide-react';
 
 export default function HospitalDashboard() {
@@ -54,6 +56,7 @@ export default function HospitalDashboard() {
   const [rxMessage, setRxMessage] = useState('');
   const [rxError, setRxError] = useState('');
   const [loadingPatients, setLoadingPatients] = useState(false);
+  const [aiChatOpen, setAiChatOpen] = useState(false);
   const [loading, setLoading] = useState(true);
   const socketRef = useRef(null);
   const navigate = useNavigate();
@@ -568,13 +571,26 @@ export default function HospitalDashboard() {
                 </div>
 
                 {selectedRecordPatientId ? (
-                  <DoctorSoapBrief
-                    inline={true}
-                    patientId={selectedRecordPatientId}
-                    patientName={
-                      recordPatients.find((p) => p.id === selectedRecordPatientId)?.name || ''
-                    }
-                  />
+                  <div className="space-y-3">
+                    <div className="flex justify-end">
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        onClick={() => setAiChatOpen(true)}
+                      >
+                        <MessageCircle className="h-4 w-4 mr-1.5" />
+                        Ask AI About Patient Conditions
+                      </Button>
+                    </div>
+                    <DoctorSoapBrief
+                      inline={true}
+                      patientId={selectedRecordPatientId}
+                      patientName={
+                        recordPatients.find((p) => p.id === selectedRecordPatientId)?.name || ''
+                      }
+                    />
+                  </div>
                 ) : (
                   <p className="text-sm text-muted-foreground py-4">
                     No patient records available yet. Booked appointments or consultations will populate patients here.
@@ -587,6 +603,21 @@ export default function HospitalDashboard() {
           </TabsContent>
         </Tabs>
       </div>
+
+      <HealthChatbot
+        isOpen={aiChatOpen}
+        onClose={() => setAiChatOpen(false)}
+        targetPatient={
+          selectedRecordPatientId
+            ? {
+                id: selectedRecordPatientId,
+                name:
+                  recordPatients.find((p) => p.id === selectedRecordPatientId)?.name ||
+                  'Selected Patient',
+              }
+            : null
+        }
+      />
     </div>
   );
 }

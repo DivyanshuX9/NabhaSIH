@@ -36,6 +36,7 @@ class HealthResponse(BaseModel):
     status: str = "ok"
     service: str = "nabha-ai-service"
     mode: Literal["groq", "gemini", "local_fallback"]
+    vector_store: str = "local_hybrid"
     kb_documents: int
     mongo_connected: bool
 

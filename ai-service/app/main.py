@@ -2,10 +2,11 @@
 
 from __future__ import annotations
 
+import json
 from fastapi import FastAPI, Query
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.config import get_settings
+from app.config import AI_SERVICE_ROOT, get_settings
 from app.db import check_mongo_connected
 from app.models import (
     ExtractMatchRequest,
@@ -45,6 +46,7 @@ def health_check() -> HealthResponse:
         status="ok",
         service="nabha-ai-service",
         mode=settings.resolved_mode(),
+        vector_store=settings.resolved_vector_store(),
         kb_documents=len(retriever.docs),
         mongo_connected=check_mongo_connected(),
     )
@@ -69,6 +71,34 @@ def soap_brief_endpoint(payload: SoapBriefRequest) -> SoapBriefResponse:
 def observability_traces_endpoint(limit: int = Query(default=20, ge=1, le=100)) -> dict:
     traces = get_recent_traces(limit=limit)
     return {"count": len(traces), "traces": traces}
+
+
+@app.get("/eval/summary")
+def eval_summary_endpoint() -> dict:
+    settings = get_settings()
+    retriever = get_kb_retriever()
+    curated_count = sum(1 for d in retriever.docs if d.source == "curated_icmr_who")
+    medquad_count = sum(1 for d in retriever.docs if d.source == "medquad_nih")
+    report_path = AI_SERVICE_ROOT / "eval" / "last_eval_report.json"
+    report = None
+    if report_path.is_file():
+        try:
+            with report_path.open("r", encoding="utf-8") as f:
+                report = json.load(f)
+        except Exception:
+            report = None
+    return {
+        "mode": settings.resolved_mode(),
+        "vector_store": settings.resolved_vector_store(),
+        "cloudflare_vectorize_index": settings.cloudflare_vectorize_index if settings.cloudflare_configured else None,
+        "knowledge_base": {
+            "total_documents": len(retriever.docs),
+            "curated_icmr_who": curated_count,
+            "medquad_nih": medquad_count,
+        },
+        "eval_report": report,
+        "recent_traces_count": len(get_recent_traces(limit=50)),
+    }
 
 
 if __name__ == "__main__":

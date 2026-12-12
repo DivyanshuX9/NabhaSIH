@@ -20,9 +20,12 @@ DATA_DIR = APP_DIR / "data"
 
 
 def load_env_files(*, override: bool = False) -> None:
-    """Load local .env and fallback ../backend/.env without overriding process env."""
+    """Load app/.env, local .env, and fallback ../backend/.env without overriding process env."""
+    app_env = APP_DIR / ".env"
     local_env = AI_SERVICE_ROOT / ".env"
     backend_env = AI_SERVICE_ROOT.parent / "backend" / ".env"
+    if app_env.is_file():
+        load_dotenv(dotenv_path=app_env, override=override)
     if local_env.is_file():
         load_dotenv(dotenv_path=local_env, override=override)
     if backend_env.is_file():
@@ -48,6 +51,19 @@ class Settings:
     ai_offline_fallback: bool
     ai_log_level: str
     request_timeout_s: float
+    cloudflare_account_id: str = ""
+    cloudflare_api_token: str = ""
+    cloudflare_vectorize_index: str = "nabha-clinical-kb"
+    cloudflare_embedding_model: str = "@cf/baai/bge-m3"
+
+    @property
+    def cloudflare_configured(self) -> bool:
+        return bool(self.cloudflare_account_id and self.cloudflare_api_token)
+
+    def resolved_vector_store(self) -> str:
+        if self.resolved_mode() != "local_fallback" and self.cloudflare_configured:
+            return "cloudflare_vectorize"
+        return "local_hybrid"
 
     def resolved_mode(self, override_provider: str | None = None) -> ProviderMode:
         provider = (override_provider or self.ai_provider or "auto").strip().lower()
@@ -79,6 +95,9 @@ class Settings:
             "groq_model": self.groq_model,
             "gemini_model": self.gemini_model,
             "ai_offline_fallback": self.ai_offline_fallback,
+            "cloudflare_configured": self.cloudflare_configured,
+            "vector_store": self.resolved_vector_store(),
+            "cloudflare_vectorize_index": self.cloudflare_vectorize_index,
         }
 
 
@@ -125,4 +144,20 @@ def get_settings() -> Settings:
         ai_offline_fallback=ai_offline_fallback,
         ai_log_level=os.environ.get("AI_LOG_LEVEL", "INFO").strip().upper(),
         request_timeout_s=timeout_s,
+        cloudflare_account_id=(
+            os.environ.get("CLOUDFLARE_ACCOUNT_ID")
+            or os.environ.get("Account_ID")
+            or ""
+        ).strip(),
+        cloudflare_api_token=(
+            os.environ.get("CLOUDFLARE_API_TOKEN")
+            or os.environ.get("cloudflare")
+            or ""
+        ).strip(),
+        cloudflare_vectorize_index=os.environ.get(
+            "CLOUDFLARE_VECTORIZE_INDEX", "nabha-clinical-kb"
+        ).strip(),
+        cloudflare_embedding_model=os.environ.get(
+            "CLOUDFLARE_EMBEDDING_MODEL", "@cf/baai/bge-m3"
+        ).strip(),
     )

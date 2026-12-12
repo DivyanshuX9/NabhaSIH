@@ -28,6 +28,7 @@ except (ImportError, OSError):
 import numpy as np
 from rank_bm25 import BM25Okapi
 
+from app.cloudflare_vectorize import query_vectorize
 from app.config import DATA_DIR, get_settings
 
 
@@ -148,6 +149,7 @@ class KBDocument:
     search_text: str
     age_group: str = "all"
     sex_specific: str = "all"
+    source: str = "curated_icmr_who"
 
 
 class HybridClinicalRetriever:
@@ -237,6 +239,21 @@ class HybridClinicalRetriever:
         except Exception:
             return None
 
+    def _maybe_cloudflare_search(self, query: str, top_k: int = 6) -> dict[str, float] | None:
+        settings = get_settings()
+        if settings.resolved_vector_store() != "cloudflare_vectorize":
+            return None
+        try:
+            matches = query_vectorize(query, top_k=top_k, settings=settings, timeout_s=5.0)
+            out: dict[str, float] = {}
+            for m in matches:
+                doc_id = str(m.get("id") or (m.get("metadata") or {}).get("id") or "")
+                if doc_id:
+                    out[doc_id] = max(0.0, float(m.get("score") or 0.0))
+            return out or None
+        except Exception:
+            return None
+
     def retrieve(
         self,
         query: str,
@@ -266,6 +283,7 @@ class HybridClinicalRetriever:
                 dense_map[int(idx)] = max(0.0, float(sc))
 
         gemini_map = self._maybe_gemini_search(normalized_query, k) if use_cloud_embeddings else None
+        cf_map = self._maybe_cloudflare_search(normalized_query, top_k=max(k * 2, 6))
 
         # Exact keyword boost over normalized clinical query
         q_lower = normalized_query.lower()
@@ -288,7 +306,11 @@ class HybridClinicalRetriever:
             kw_hits = sum(1 for kw in doc.keywords if kw.lower() in q_lower)
             kw_boost = min(0.35, kw_hits * 0.12)
             base_score = 0.50 * float(bm25_norm[idx]) + 0.35 * dense_map.get(idx, 0.0) + kw_boost
-            if gemini_map and idx in gemini_map:
+            if doc.source == "curated_icmr_who":
+                base_score += 0.03
+            if cf_map and doc.id in cf_map:
+                base_score = 0.55 * base_score + 0.45 * max(0.0, cf_map[doc.id])
+            elif gemini_map and idx in gemini_map:
                 base_score = 0.65 * base_score + 0.35 * max(0.0, gemini_map[idx])
             score = round(min(base_score, 1.0), 4)
             fallback_candidates.append((doc, score))
@@ -307,9 +329,19 @@ class HybridClinicalRetriever:
 
 @lru_cache(maxsize=1)
 def get_kb_retriever() -> HybridClinicalRetriever:
+    raw_docs: list[dict[str, Any]] = []
     kb_path = DATA_DIR / "clinical_triage_kb.json"
     with kb_path.open("r", encoding="utf-8") as f:
-        raw_docs = json.load(f)
+        for item in json.load(f):
+            item.setdefault("source", "curated_icmr_who")
+            raw_docs.append(item)
+
+    medquad_path = DATA_DIR / "medquad_primary_care.json"
+    if medquad_path.is_file():
+        with medquad_path.open("r", encoding="utf-8") as f:
+            for item in json.load(f):
+                item.setdefault("source", "medquad_nih")
+                raw_docs.append(item)
 
     docs: list[KBDocument] = []
     for item in raw_docs:
@@ -343,6 +375,7 @@ def get_kb_retriever() -> HybridClinicalRetriever:
                 search_text=search_text,
                 age_group=item.get("age_group", "all"),
                 sex_specific=item.get("sex_specific", "all"),
+                source=item.get("source", "curated_icmr_who"),
             )
         )
     return HybridClinicalRetriever(docs)

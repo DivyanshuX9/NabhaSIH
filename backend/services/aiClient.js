@@ -120,11 +120,19 @@ async function getSoapBrief(payload, options = {}) {
   return request('POST', '/soap-brief', payload, options);
 }
 
+async function getEvalSummary(options = {}) {
+  return request('GET', '/eval/summary', undefined, {
+    timeoutMs: options.timeoutMs || Math.min(getAiRequestTimeoutMs(), 6000),
+    ...options
+  });
+}
+
 module.exports = {
   AiServiceError,
   classifyAxiosError,
   checkHealth,
   triage,
   extractAndMatchPrescription,
-  getSoapBrief
+  getSoapBrief,
+  getEvalSummary
 };

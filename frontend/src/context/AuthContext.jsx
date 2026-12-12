@@ -46,6 +46,27 @@ export const AuthProvider = ({ children }) => {
     }
   };
 
+  const guestLogin = async (role) => {
+    try {
+      setIsLoading(true);
+      const response = await authAPI.guestLogin(role);
+      const { token, user: guestUser, showcase } = response.data;
+
+      localStorage.setItem('token', token);
+      localStorage.setItem('user', JSON.stringify(guestUser));
+      setUser(guestUser);
+
+      return { success: true, user: guestUser, showcase };
+    } catch (error) {
+      return {
+        success: false,
+        error: error.response?.data?.message || 'Guest showcase login failed',
+      };
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
   const register = async (userData) => {
     try {
       setIsLoading(true);
@@ -88,6 +109,7 @@ export const AuthProvider = ({ children }) => {
   const value = {
     user,
     login,
+    guestLogin,
     register,
     logout,
     isLoading

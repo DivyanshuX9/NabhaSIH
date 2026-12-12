@@ -4,6 +4,7 @@ const { body, validationResult } = require('express-validator');
 const User = require('../models/User');
 const { auth } = require('../middleware/auth');
 const { getJwtSecret } = require('../config/env');
+const { ensureShowcaseEnvironment } = require('../services/guestShowcase');
 
 const router = express.Router();
 
@@ -164,6 +165,33 @@ router.get('/me', auth, async (req, res) => {
   res.json({
     user: serializeAuthUser(req.user)
   });
+});
+
+// 1-click Guest Showcase login with seeded clinical records
+router.post('/guest-login', async (req, res) => {
+  try {
+    const role = String(req.body?.role || 'patient').trim().toLowerCase();
+    if (!['patient', 'doctor', 'pharmacist'].includes(role)) {
+      return res.status(400).json({ message: 'Invalid showcase role. Choose patient, doctor, or pharmacist.' });
+    }
+
+    const { activeUser, showcasePatientId, showcaseDoctorId } = await ensureShowcaseEnvironment(role);
+    const token = generateToken(activeUser._id);
+
+    res.json({
+      message: `Guest ${role} showcase session ready`,
+      token,
+      user: serializeAuthUser(activeUser),
+      showcase: {
+        role,
+        patientId: showcasePatientId,
+        doctorId: showcaseDoctorId
+      }
+    });
+  } catch (error) {
+    console.error('Guest showcase login error:', error);
+    res.status(500).json({ message: 'Failed to prepare guest showcase account' });
+  }
 });
 
 module.exports = router;

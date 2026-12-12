@@ -19,8 +19,39 @@ export default function LoginPage() {
   const [showForgotHelp, setShowForgotHelp] = useState(false);
   const [loading, setLoading] = useState(false);
 
-  const { login } = useAuth();
+  const { login, guestLogin } = useAuth();
   const navigate = useNavigate();
+
+  const navigateByRole = (role) => {
+    switch (role) {
+      case 'patient':
+        navigate('/patient');
+        break;
+      case 'doctor':
+        navigate('/hospital-dashboard');
+        break;
+      case 'pharmacist':
+        navigate('/pharmacy-dashboard');
+        break;
+      case 'admin':
+        navigate('/admin');
+        break;
+      default:
+        navigate('/');
+    }
+  };
+
+  const handleGuestShowcase = async (role) => {
+    setError('');
+    setLoading(true);
+    const result = await guestLogin(role);
+    if (result.success) {
+      navigateByRole(result.user?.role || role);
+    } else {
+      setError(result.error);
+    }
+    setLoading(false);
+  };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -30,23 +61,7 @@ export default function LoginPage() {
     const result = await login(formData);
     
     if (result.success) {
-      const role = result.user?.role || formData.role;
-      switch (role) {
-        case 'patient':
-          navigate('/patient');
-          break;
-        case 'doctor':
-          navigate('/hospital-dashboard');
-          break;
-        case 'pharmacist':
-          navigate('/pharmacy-dashboard');
-          break;
-        case 'admin':
-          navigate('/admin');
-          break;
-        default:
-          navigate('/');
-      }
+      navigateByRole(result.user?.role || formData.role);
     } else {
       setError(result.error);
     }
@@ -199,11 +214,69 @@ export default function LoginPage() {
               </div>
 
               <div className="text-center text-sm">
-                Don't have an account?{' '}
+                Don&apos;t have an account?{' '}
                 <Link to="/signup" className="text-primary hover:underline font-medium">
                   Sign up here
                 </Link>
               </div>
+
+              <section aria-label="AI Guest Showcase Login" className="pt-4 mt-4 border-t border-border space-y-2.5">
+                <div className="flex items-center justify-between">
+                  <h2 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                    1-Click AI Guest Showcase
+                  </h2>
+                  <span className="text-[11px] rounded-full bg-emerald-50 border border-emerald-200 px-2 py-0.5 text-emerald-800 font-medium">
+                    Records + RAG Evals
+                  </span>
+                </div>
+                <div className="grid grid-cols-1 gap-2">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    disabled={loading}
+                    onClick={() => handleGuestShowcase('patient')}
+                    className="justify-between h-auto py-2.5 px-3 text-left"
+                  >
+                    <div>
+                      <div className="text-xs font-semibold">Patient Guest (Harpreet Singh)</div>
+                      <div className="text-[11px] text-muted-foreground">
+                        Vitals trends, Metformin/Losartan, AI Triage &amp; Critical Escalation
+                      </div>
+                    </div>
+                    <span className="text-xs font-medium text-primary">Enter →</span>
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    disabled={loading}
+                    onClick={() => handleGuestShowcase('doctor')}
+                    className="justify-between h-auto py-2.5 px-3 text-left"
+                  >
+                    <div>
+                      <div className="text-xs font-semibold">Doctor Guest (Dr. Gurpreet Kaur)</div>
+                      <div className="text-[11px] text-muted-foreground">
+                        AI SOAP Brief, Patient Condition Q&amp;A &amp; Live Critical Alerts
+                      </div>
+                    </div>
+                    <span className="text-xs font-medium text-primary">Enter →</span>
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    disabled={loading}
+                    onClick={() => handleGuestShowcase('pharmacist')}
+                    className="justify-between h-auto py-2.5 px-3 text-left"
+                  >
+                    <div>
+                      <div className="text-xs font-semibold">Pharmacist Showcase (King Pharmacy)</div>
+                      <div className="text-[11px] text-muted-foreground">
+                        Live Stock DB, Orders &amp; Rx Generic Substitute AI
+                      </div>
+                    </div>
+                    <span className="text-xs font-medium text-primary">Enter →</span>
+                  </Button>
+                </div>
+              </section>
             </form>
           </CardContent>
         </Card>

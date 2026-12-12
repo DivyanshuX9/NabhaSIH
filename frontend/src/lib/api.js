@@ -43,6 +43,7 @@ api.interceptors.response.use(
 
 export const authAPI = {
   login: (credentials) => api.post('/auth/login', credentials),
+  guestLogin: (role) => api.post('/auth/guest-login', { role }),
   register: (userData) => api.post('/auth/register', userData),
   getMe: () => api.get('/auth/me'),
   test: () => api.get('/auth/test'),
@@ -113,6 +114,7 @@ export const healthDataAPI = {
 
 export const aiAPI = {
   health: () => api.get('/ai/health'),
+  getEvalSummary: () => api.get('/ai/eval-summary'),
   triage: ({ patientId = null, query, language = 'auto', history = [] }) =>
     api.post('/ai/triage', {
       patientId,

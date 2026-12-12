@@ -65,6 +65,15 @@ describe('AI Proxy Routes (/api/ai/*)', () => {
           trace: { trace_id: 'mock-trace-1', latency_ms: 10.5, spans: [] }
         }));
       }
+      if (req.method === 'GET' && req.url === '/eval/summary') {
+        res.writeHead(200, { 'Content-Type': 'application/json' });
+        return res.end(JSON.stringify({
+          mode: 'groq',
+          vector_store: 'cloudflare_vectorize',
+          knowledge_base: { total_documents: 81, curated_icmr_who: 21, medquad_nih: 60 },
+          eval_report: { metrics: { red_flag_recall: 1.0 } }
+        }));
+      }
       if (req.method === 'POST' && req.url === '/soap-brief') {
         res.writeHead(200, { 'Content-Type': 'application/json' });
         return res.end(JSON.stringify({
@@ -277,5 +286,88 @@ describe('AI Proxy Routes (/api/ai/*)', () => {
     assert.equal(downRes.status, 503);
     const downJson = await downRes.json();
     assert.equal(downJson.code, 'AI_SERVICE_UNAVAILABLE');
+    process.env.AI_SERVICE_URL = mockAiBaseUrl;
+  });
+
+  it('GET /api/ai/eval-summary proxies evaluation metrics and POST /api/ai/triage forwards critical alerts to doctor', async () => {
+    process.env.AI_SERVICE_URL = mockAiBaseUrl;
+    const evalRes = await fetch(`${apiBaseUrl}/api/ai/eval-summary`);
+    assert.equal(evalRes.status, 200);
+    const evalJson = await evalRes.json();
+    assert.equal(evalJson.success, true);
+    assert.equal(evalJson.data.vector_store, 'cloudflare_vectorize');
+
+    nextAiResponse = {
+      status: 200,
+      payload: {
+        response: 'EMERGENCY ALERT: Call 108 immediately.',
+        language: 'en',
+        urgency: 'emergency',
+        red_flag: true,
+        red_flag_reasons: ['Chest pain reported'],
+        escalation: { required: true, action: 'Call 108', emergency_number: '108' },
+        citations: [{ id: 'KB-RES-01', title: 'Acute Chest Pain', category: 'cardiopulmonary', score: 0.95 }],
+        patient_context_used: { has_vitals: false, active_medications: [], recent_consultations_count: 0 },
+        mode: 'groq',
+        trace: { trace_id: 'mock-emerg-1', latency_ms: 15.0, spans: [] }
+      }
+    };
+
+    const triageRes = await fetch(`${apiBaseUrl}/api/ai/triage`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${patientA.token}`
+      },
+      body: JSON.stringify({ query: 'I have severe chest pain' })
+    });
+    assert.equal(triageRes.status, 200);
+    const triageJson = await triageRes.json();
+    assert.equal(triageJson.data.doctor_forwarded, true);
+    assert.ok(triageJson.data.forwarded_doctor?.name);
+    assert.ok(triageJson.data.alert_id);
+
+    const Alert = require('../models/Alert');
+    const HealthData = require('../models/HealthData');
+    await Alert.deleteMany({ _id: triageJson.data.alert_id });
+    await HealthData.deleteMany({ patient: patientA.user._id, deviceId: 'ai-triage-escalation' });
+  });
+
+  it('POST /api/auth/guest-login provisions showcase patient/doctor/pharmacist with records', async () => {
+    const badRes = await fetch(`${apiBaseUrl}/api/auth/guest-login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ role: 'hacker' })
+    });
+    assert.equal(badRes.status, 400);
+
+    const patRes = await fetch(`${apiBaseUrl}/api/auth/guest-login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ role: 'patient' })
+    });
+    assert.equal(patRes.status, 200);
+    const patJson = await patRes.json();
+    assert.ok(patJson.token);
+    assert.equal(patJson.user.role, 'patient');
+    assert.ok(patJson.showcase?.patientId);
+
+    const docRes = await fetch(`${apiBaseUrl}/api/auth/guest-login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ role: 'doctor' })
+    });
+    assert.equal(docRes.status, 200);
+    const docJson = await docRes.json();
+    assert.equal(docJson.user.role, 'doctor');
+
+    const pharmRes = await fetch(`${apiBaseUrl}/api/auth/guest-login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ role: 'pharmacist' })
+    });
+    assert.equal(pharmRes.status, 200);
+    const pharmJson = await pharmRes.json();
+    assert.equal(pharmJson.user.role, 'pharmacist');
   });
 });
