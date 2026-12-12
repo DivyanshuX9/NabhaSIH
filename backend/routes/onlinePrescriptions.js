@@ -4,6 +4,7 @@ const cloudinary = require('cloudinary').v2;
 const OnlinePrescription = require('../models/OnlinePrescription');
 const User = require('../models/User');
 const { auth } = require('../middleware/auth');
+const showcaseStore = require('../services/showcaseStore');
 
 // Configure Cloudinary
 cloudinary.config({
@@ -101,6 +102,9 @@ router.post('/', auth, upload.single('photo'), async (req, res) => {
 // Get patient's online prescriptions
 router.get('/patient', auth, async (req, res) => {
   try {
+    if (!showcaseStore.isDatabaseConnected()) {
+      return res.json([]);
+    }
     console.log('📋 Fetching prescriptions for patient:', req.user.id);
     
     const prescriptions = await OnlinePrescription.find({ patientId: req.user.id })
@@ -118,6 +122,9 @@ router.get('/patient', auth, async (req, res) => {
 // Get doctor's online prescription queue
 router.get('/doctor', auth, async (req, res) => {
   try {
+    if (!showcaseStore.isDatabaseConnected()) {
+      return res.json([]);
+    }
     const prescriptions = await OnlinePrescription.find({ doctorId: req.user.id })
       .populate('patientId', 'firstName lastName')
       .sort({ createdAt: -1 });

@@ -1,10 +1,14 @@
 const express = require('express');
 const router = express.Router();
 const Pharmacy = require('../models/Pharmacy');
+const showcaseStore = require('../services/showcaseStore');
 
 // Get all pharmacies
 router.get('/', async (req, res) => {
   try {
+    if (!showcaseStore.isDatabaseConnected()) {
+      return res.json({ success: true, data: showcaseStore.listPharmacies() });
+    }
     let pharmacies = await Pharmacy.find().sort({ rating: -1 });
     
     // If no pharmacies in DB, return all CSV data

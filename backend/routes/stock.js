@@ -1,10 +1,14 @@
 const express = require("express");
 const router = express.Router();
 const Stock = require("../models/Stock");
+const showcaseStore = require("../services/showcaseStore");
 
 // Get stock for pharmacy
 router.get("/pharmacy/:pharmacyId", async (req, res) => {
   try {
+    if (!showcaseStore.isDatabaseConnected()) {
+      return res.json({ success: true, data: showcaseStore.listStock(req.params.pharmacyId) });
+    }
     const stock = await Stock.find({ pharmacy: req.params.pharmacyId }).sort({
       medicineName: 1,
     });
@@ -27,6 +31,20 @@ router.post("/", async (req, res) => {
       batchNumber,
       manufacturer,
     } = req.body;
+
+    if (!showcaseStore.isDatabaseConnected()) {
+      const saved = showcaseStore.upsertStock({
+        pharmacy,
+        medicineName,
+        category,
+        quantity,
+        unitPrice,
+        expiryDate,
+        batchNumber,
+        manufacturer,
+      });
+      return res.json({ success: true, data: saved });
+    }
 
     const existingStock = await Stock.findOne({ pharmacy, medicineName });
 
@@ -61,6 +79,13 @@ router.post("/", async (req, res) => {
 router.patch("/:stockId", async (req, res) => {
   try {
     const { quantity, unitPrice, isAvailable } = req.body;
+
+    if (!showcaseStore.isDatabaseConnected()) {
+      return res.json({
+        success: true,
+        data: showcaseStore.updateStock(req.params.stockId, { quantity, unitPrice, isAvailable }),
+      });
+    }
 
     const stock = await Stock.findByIdAndUpdate(
       req.params.stockId,

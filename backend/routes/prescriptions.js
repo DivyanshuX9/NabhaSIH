@@ -10,6 +10,7 @@ const User = require('../models/User');
 const ocrService = require('../services/ocrService');
 const aiClient = require('../services/aiClient');
 const { extractAndMatchFromMongo } = require('../services/prescriptionStockFallback');
+const showcaseStore = require('../services/showcaseStore');
 
 require('dotenv').config();
 
@@ -112,6 +113,10 @@ function mapAiMedicines(aiMedicines) {
 // Get prescriptions for current user
 router.get('/', auth, async (req, res) => {
   try {
+    if (!showcaseStore.isDatabaseConnected()) {
+      return res.json(showcaseStore.listPrescriptions(req.user, req.query.patientId));
+    }
+
     let query = {};
     if (req.user.role === 'patient') {
       query.patient = req.user._id;
@@ -304,13 +309,15 @@ router.post('/extract-text', auth, handleImageUpload, async (req, res) => {
       try {
         let stock_items = [];
         let pharmacies = [];
-        if (mongoose.connection.readyState === 1) {
+        if (showcaseStore.isDatabaseConnected()) {
           const Stock = require('../models/Stock');
           const Pharmacy = require('../models/Pharmacy');
           [stock_items, pharmacies] = await Promise.all([
             Stock.find({}).lean(),
             Pharmacy.find({}).select('_id name address phone').lean()
           ]);
+        } else {
+          ({ stock_items, pharmacies } = showcaseStore.getStockAndPharmacies());
         }
         const aiResult = await aiClient.extractAndMatchPrescription({
           ocr_text: extractedText,
@@ -357,7 +364,7 @@ router.post('/extract-text', auth, handleImageUpload, async (req, res) => {
 
     let prescriptionId = null;
     try {
-      const prescription = new Prescription({
+      const rxPayload = {
         patient: req.user._id,
         source: 'ocr_upload',
         medicines: medicines.map((med) => ({
@@ -377,9 +384,15 @@ router.post('/extract-text', auth, handleImageUpload, async (req, res) => {
         diagnosis: 'Prescription from uploaded image',
         status: 'active',
         imageUrl
-      });
-      await prescription.save();
-      prescriptionId = prescription._id;
+      };
+      if (showcaseStore.isDatabaseConnected()) {
+        const prescription = new Prescription(rxPayload);
+        await prescription.save();
+        prescriptionId = prescription._id;
+      } else {
+        const saved = showcaseStore.saveFallbackPrescription(rxPayload);
+        prescriptionId = saved._id;
+      }
     } catch (dbError) {
       console.error('Prescription save error:', dbError.message);
     }

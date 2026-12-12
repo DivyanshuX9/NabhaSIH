@@ -5,6 +5,7 @@ const User = require('../models/User');
 const { auth } = require('../middleware/auth');
 const { getJwtSecret } = require('../config/env');
 const { ensureShowcaseEnvironment } = require('../services/guestShowcase');
+const showcaseStore = require('../services/showcaseStore');
 
 const router = express.Router();
 
@@ -34,6 +35,34 @@ const serializeAuthUser = (user) => {
 router.post('/register', async (req, res) => {
   try {
     const { firstName, lastName, email, phone, password, role, village, age, gender, license, specialization, hospital, consultationFee, availableDays, selectedPharmacy } = req.body;
+
+    if (!showcaseStore.isDatabaseConnected()) {
+      const result = showcaseStore.registerFallbackUser({
+        firstName,
+        lastName,
+        email,
+        phone,
+        role,
+        village,
+        age,
+        gender,
+        license,
+        specialization,
+        hospital,
+        consultationFee,
+        availableDays: availableDays || [],
+        selectedPharmacy
+      });
+      if (result.conflict) {
+        return res.status(400).json({ message: result.conflict });
+      }
+      const token = generateToken(result.user._id);
+      return res.status(201).json({
+        message: 'User registered successfully',
+        token,
+        user: serializeAuthUser(result.user)
+      });
+    }
 
     // Check if user already exists
     const existingUser = await User.findOne({ 
@@ -123,6 +152,19 @@ router.post('/login', [
     }
 
     const { contact, password, role } = req.body;
+
+    if (!showcaseStore.isDatabaseConnected()) {
+      const user = showcaseStore.findUserByContactAndRole(contact, role);
+      if (!user || (user.password && user.password !== password)) {
+        return res.status(400).json({ message: 'Invalid credentials' });
+      }
+      const token = generateToken(user._id);
+      return res.json({
+        message: 'Login successful',
+        token,
+        user: serializeAuthUser(user)
+      });
+    }
 
     // Find user by phone or email
     const user = await User.findOne({

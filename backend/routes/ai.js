@@ -11,6 +11,7 @@ const Appointment = require('../models/Appointment');
 const { auth, authorize } = require('../middleware/auth');
 const { getJwtSecret } = require('../config/env');
 const aiClient = require('../services/aiClient');
+const showcaseStore = require('../services/showcaseStore');
 
 const router = express.Router();
 
@@ -53,7 +54,9 @@ async function optionalStrictAuth(req, res, next) {
 
   try {
     const decoded = jwt.verify(token, getJwtSecret());
-    const user = await User.findById(decoded.userId).select('-password');
+    const user = showcaseStore.isDatabaseConnected()
+      ? await User.findById(decoded.userId).select('-password')
+      : showcaseStore.findUserById(decoded.userId);
     if (!user) {
       return res.status(401).json({ success: false, message: 'Token is not valid' });
     }
@@ -66,7 +69,9 @@ async function optionalStrictAuth(req, res, next) {
 
 async function buildPatientContext(patientId) {
   if (!patientId || !mongoose.Types.ObjectId.isValid(patientId)) return null;
-  if (mongoose.connection.readyState !== 1) return null;
+  if (!showcaseStore.isDatabaseConnected()) {
+    return showcaseStore.buildPatientContext(patientId);
+  }
   try {
     const patient = await User.findById(patientId).select('firstName lastName age gender village').lean();
     if (!patient) return null;
@@ -86,7 +91,9 @@ async function buildPatientContext(patientId) {
 
 async function forwardCriticalTriageToDoctors({ patientId, query, triageResult, io }) {
   if (!patientId || !triageResult?.red_flag) return null;
-  if (mongoose.connection.readyState !== 1) return null;
+  if (!showcaseStore.isDatabaseConnected()) {
+    return showcaseStore.createCriticalTriageAlert({ patientId, query, triageResult, io });
+  }
 
   try {
     const patient = await User.findById(patientId).select('-password');

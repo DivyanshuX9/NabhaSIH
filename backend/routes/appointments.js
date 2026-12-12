@@ -3,12 +3,17 @@ const { body, validationResult } = require('express-validator');
 const Appointment = require('../models/Appointment');
 const User = require('../models/User');
 const { auth, authorize } = require('../middleware/auth');
+const showcaseStore = require('../services/showcaseStore');
 
 const router = express.Router();
 
 // Get appointments for current user
 router.get('/', auth, async (req, res) => {
   try {
+    if (!showcaseStore.isDatabaseConnected()) {
+      return res.json(showcaseStore.listAppointments(req.user));
+    }
+
     let query = {};
     
     if (req.user.role === 'patient') {
@@ -204,6 +209,9 @@ router.patch('/:id/status', [
 router.get('/doctors', async (req, res) => {
   try {
     const { day, verified } = req.query;
+    if (!showcaseStore.isDatabaseConnected()) {
+      return res.json(showcaseStore.listDoctors(verified));
+    }
     
     let query = { role: 'doctor' };
     
@@ -229,6 +237,9 @@ router.get('/doctors', async (req, res) => {
 // Get doctor's queue (for doctor dashboard)
 router.get('/queue', auth, authorize('doctor'), async (req, res) => {
   try {
+    if (!showcaseStore.isDatabaseConnected()) {
+      return res.json(showcaseStore.getDoctorQueue(req.user._id));
+    }
     const today = new Date();
     today.setHours(0, 0, 0, 0);
     

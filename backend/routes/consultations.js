@@ -4,6 +4,7 @@ const path = require('path');
 const Consultation = require('../models/Consultation');
 const User = require('../models/User');
 const { auth } = require('../middleware/auth');
+const showcaseStore = require('../services/showcaseStore');
 
 const router = express.Router();
 
@@ -33,6 +34,15 @@ const upload = multer({
 router.post('/', auth, upload.single('photo'), async (req, res) => {
   try {
     const { doctorId, description } = req.body;
+    if (!showcaseStore.isDatabaseConnected()) {
+      const consultation = showcaseStore.createConsultation({
+        patientId: req.user._id,
+        doctorId,
+        description,
+        photoUrl: req.file ? `/uploads/consultations/${req.file.filename}` : null
+      });
+      return res.json({ success: true, consultation });
+    }
     
     const consultation = new Consultation({
       patient: req.user.id,
@@ -51,6 +61,9 @@ router.post('/', auth, upload.single('photo'), async (req, res) => {
 // Get patient consultations
 router.get('/', auth, async (req, res) => {
   try {
+    if (!showcaseStore.isDatabaseConnected()) {
+      return res.json(showcaseStore.listConsultations('patient', req.user._id));
+    }
     const consultations = await Consultation.find({ patient: req.user.id })
       .populate('doctor', 'firstName lastName specialization')
       .sort({ createdAt: -1 });
@@ -69,6 +82,9 @@ router.get('/', auth, async (req, res) => {
 // Get doctor consultations
 router.get('/doctor', auth, async (req, res) => {
   try {
+    if (!showcaseStore.isDatabaseConnected()) {
+      return res.json(showcaseStore.listConsultations('doctor', req.user._id));
+    }
     const consultations = await Consultation.find({ doctor: req.user.id })
       .populate('patient', 'firstName lastName')
       .sort({ createdAt: -1 });
@@ -88,6 +104,11 @@ router.get('/doctor', auth, async (req, res) => {
 router.post('/:id/reply', auth, async (req, res) => {
   try {
     const { reply } = req.body;
+    if (!showcaseStore.isDatabaseConnected()) {
+      const consultation = showcaseStore.replyConsultation(req.params.id, req.user._id, reply);
+      if (!consultation) return res.status(404).json({ error: 'Consultation not found' });
+      return res.json({ success: true, consultation });
+    }
     
     const consultation = await Consultation.findOneAndUpdate(
       { _id: req.params.id, doctor: req.user.id },

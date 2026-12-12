@@ -3,6 +3,7 @@ const HealthData = require('../models/HealthData');
 const Alert = require('../models/Alert');
 const User = require('../models/User');
 const { auth } = require('../middleware/auth');
+const showcaseStore = require('../services/showcaseStore');
 
 const router = express.Router();
 
@@ -129,6 +130,14 @@ async function createAlert(alertData) {
 router.post('/', auth, async (req, res) => {
   try {
     const { patientId, heartRate, temperature, oxygenSaturation, bloodPressure, timestamp } = req.body;
+    if (!showcaseStore.isDatabaseConnected()) {
+      const io = req.app.get('io');
+      const { entry, alertsCreated } = showcaseStore.recordHealthData(
+        { patientId, heartRate, temperature, oxygenSaturation, bloodPressure, timestamp },
+        io
+      );
+      return res.json({ success: true, data: entry, alertsCreated });
+    }
     
     console.log(`🩺 Received health data for patient ${patientId}:`, {
       heartRate, temperature, oxygenSaturation, bloodPressure
@@ -174,6 +183,9 @@ router.post('/', auth, async (req, res) => {
 // GET /api/health-data/:patientId - Get health data for a patient
 router.get('/:patientId', auth, async (req, res) => {
   try {
+    if (!showcaseStore.isDatabaseConnected()) {
+      return res.json({ success: true, data: showcaseStore.getHealthData(req.params.patientId) });
+    }
     const healthData = await HealthData.find({ patient: req.params.patientId })
       .sort({ timestamp: -1 })
       .limit(100);
@@ -187,6 +199,9 @@ router.get('/:patientId', auth, async (req, res) => {
 // GET /api/health-data/alerts/doctor - Get alerts for logged-in doctor
 router.get('/alerts/doctor', auth, async (req, res) => {
   try {
+    if (!showcaseStore.isDatabaseConnected()) {
+      return res.json({ success: true, data: showcaseStore.listDoctorAlerts(req.user._id) });
+    }
     const alerts = await Alert.find({ doctor: req.user._id, status: 'ACTIVE' })
       .populate('patient', 'firstName lastName')
       .populate('healthData')
@@ -201,6 +216,9 @@ router.get('/alerts/doctor', auth, async (req, res) => {
 // PUT /api/health-data/alerts/:alertId/acknowledge - Acknowledge an alert
 router.put('/alerts/:alertId/acknowledge', auth, async (req, res) => {
   try {
+    if (!showcaseStore.isDatabaseConnected()) {
+      return res.json({ success: true, data: showcaseStore.acknowledgeAlert(req.params.alertId) });
+    }
     const alert = await Alert.findByIdAndUpdate(
       req.params.alertId,
       { status: 'ACKNOWLEDGED', acknowledgedAt: new Date() },

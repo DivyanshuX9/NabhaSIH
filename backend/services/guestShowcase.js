@@ -5,50 +5,9 @@ const Consultation = require('../models/Consultation');
 const Appointment = require('../models/Appointment');
 const Pharmacy = require('../models/Pharmacy');
 const Stock = require('../models/Stock');
+const showcaseStore = require('./showcaseStore');
 
-const SHOWCASE_ACCOUNTS = {
-  patient: {
-    firstName: 'Harpreet',
-    lastName: 'Singh',
-    email: 'guest-patient@nabha.demo',
-    phone: '+919876500001',
-    password: 'GuestShowcaseUser!2026',
-    role: 'patient',
-    village: 'Nabha',
-    age: 48,
-    gender: 'male',
-    isVerified: true
-  },
-  doctor: {
-    firstName: 'Gurpreet',
-    lastName: 'Kaur',
-    email: 'guest-doctor@nabha.demo',
-    phone: '+919876500002',
-    password: 'GuestShowcaseUser!2026',
-    role: 'doctor',
-    village: 'Nabha',
-    license: 'PMC-NABHA-2025',
-    specialization: 'General Medicine',
-    hospital: 'Nabha Civil Hospital',
-    availableDays: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'],
-    consultationFee: 0,
-    isVerified: true
-  },
-  pharmacist: {
-    firstName: 'Rajinder',
-    lastName: 'Kumar',
-    email: 'guest-pharmacist@nabha.demo',
-    phone: '+919876500003',
-    password: 'GuestShowcaseUser!2026',
-    role: 'pharmacist',
-    village: 'Nabha',
-    selectedPharmacy: '1',
-    pharmacyName: 'King Pharmacy',
-    pharmacyAddress: 'Circular Road, Nabha',
-    license: 'PB-PHARM-101',
-    isVerified: true
-  }
-};
+const { SHOWCASE_ACCOUNTS } = showcaseStore;
 
 async function upsertShowcaseUser(spec) {
   let user = await User.findOne({
@@ -261,6 +220,10 @@ async function ensureShowcaseDataForPatient(patientUser, doctorUser) {
 }
 
 async function ensureShowcaseEnvironment(role) {
+  if (!showcaseStore.isDatabaseConnected()) {
+    return showcaseStore.ensureShowcaseEnvironment(role);
+  }
+
   const [patientUser, doctorUser, pharmacistUser] = await Promise.all([
     upsertShowcaseUser(SHOWCASE_ACCOUNTS.patient),
     upsertShowcaseUser(SHOWCASE_ACCOUNTS.doctor),

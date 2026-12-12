@@ -1,11 +1,15 @@
 const express = require('express');
 const Order = require('../models/Order');
 const { auth } = require('../middleware/auth');
+const showcaseStore = require('../services/showcaseStore');
 const router = express.Router();
 
 // Get orders for pharmacy dashboard
 router.get('/', auth, async (req, res) => {
   try {
+    if (!showcaseStore.isDatabaseConnected()) {
+      return res.json(showcaseStore.listOrders(req.user));
+    }
     let query = {};
     
     if (req.user.role === 'pharmacist') {
@@ -38,6 +42,18 @@ router.get('/', auth, async (req, res) => {
 router.post('/', auth, async (req, res) => {
   try {
     const { medicines, deliveryAddress, totalAmount, pharmacyId } = req.body;
+
+    if (!showcaseStore.isDatabaseConnected()) {
+      const order = showcaseStore.createOrder(
+        { patientId: req.user._id, medicines, deliveryAddress, totalAmount, pharmacyId },
+        req.io
+      );
+      return res.status(201).json({
+        success: true,
+        message: 'Order placed successfully',
+        order
+      });
+    }
 
     const order = new Order({
       patientId: req.user.id,
@@ -76,6 +92,12 @@ router.patch('/:id/status', auth, async (req, res) => {
       return res.status(400).json({ message: 'Invalid status' });
     }
 
+    if (!showcaseStore.isDatabaseConnected()) {
+      const order = showcaseStore.updateOrderStatus(req.params.id, status, null, req.io);
+      if (!order) return res.status(404).json({ message: 'Order not found' });
+      return res.json({ success: true, order });
+    }
+
     const order = await Order.findByIdAndUpdate(
       req.params.id,
       { status, deliveredAt: status === 'delivered' ? new Date() : undefined },
@@ -104,6 +126,12 @@ router.post('/:id/accept', auth, async (req, res) => {
   try {
     if (req.user.role !== 'pharmacist') {
       return res.status(403).json({ message: 'Access denied' });
+    }
+
+    if (!showcaseStore.isDatabaseConnected()) {
+      const order = showcaseStore.updateOrderStatus(req.params.id, 'accepted', req.user._id, req.io);
+      if (!order) return res.status(409).json({ message: 'Order already taken or not found' });
+      return res.json(order);
     }
 
     // Atomic update: only accept if still pending
