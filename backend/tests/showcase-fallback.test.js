@@ -139,4 +139,50 @@ describe('Showcase in-memory fallback when MongoDB is disconnected', () => {
     const soapJson = await soapRes.json();
     assert.ok(soapJson.data.records_summary.health_data_count >= 3);
   });
+
+  it('audits pharmacy formulary for missing medicines, places restock order, and tops up stock on receive', async () => {
+    const auditBefore = await fetch(`${apiBaseUrl}/api/stock/formulary/1`);
+    assert.equal(auditBefore.status, 200);
+    const beforeJson = await auditBefore.json();
+    assert.ok(beforeJson.data.summary.missingCount >= 1);
+    const missingItem = beforeJson.data.records.find((r) => r.stockStatus === 'missing');
+    assert.ok(missingItem);
+
+    const createOrderRes = await fetch(`${apiBaseUrl}/api/stock/restock-orders`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        pharmacy: '1',
+        supplier: 'Punjab Jan Aushadhi Depot',
+        items: [
+          {
+            medicineName: missingItem.medicineName,
+            category: missingItem.category,
+            quantity: missingItem.shortfall,
+            wholesalePrice: missingItem.wholesalePrice,
+            manufacturer: missingItem.manufacturer
+          }
+        ]
+      })
+    });
+    assert.equal(createOrderRes.status, 201);
+    const orderJson = await createOrderRes.json();
+    assert.equal(orderJson.data.status, 'ordered');
+
+    const receiveRes = await fetch(
+      `${apiBaseUrl}/api/stock/restock-orders/${orderJson.data._id}/receive`,
+      { method: 'PATCH' }
+    );
+    assert.equal(receiveRes.status, 200);
+    const receivedJson = await receiveRes.json();
+    assert.equal(receivedJson.data.status, 'received');
+
+    const auditAfter = await fetch(`${apiBaseUrl}/api/stock/formulary/1`);
+    const afterJson = await auditAfter.json();
+    const updatedItem = afterJson.data.records.find(
+      (r) => r.medicineName === missingItem.medicineName
+    );
+    assert.equal(updatedItem.stockStatus, 'healthy');
+    assert.equal(updatedItem.quantity, missingItem.shortfall);
+  });
 });

@@ -83,7 +83,8 @@ const state = {
   consultations: [],
   onlinePrescriptions: [],
   alerts: [],
-  orders: []
+  orders: [],
+  restockOrders: []
 };
 
 function ensureShowcaseSeeded() {
@@ -725,10 +726,82 @@ function upsertStock(payload) {
   const created = {
     _id: makeObjectId('65f3'),
     isAvailable: true,
+    minStockLevel: payload.minStockLevel || 20,
     ...payload
   };
   state.stocks.push(created);
   return created;
+}
+
+function listRestockOrders(pharmacyId) {
+  ensureShowcaseSeeded();
+  return state.restockOrders
+    .filter((o) => String(o.pharmacy) === String(pharmacyId))
+    .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+}
+
+function createRestockOrder({ pharmacy, supplier, items, notes }) {
+  ensureShowcaseSeeded();
+  const normalizedItems = (items || [])
+    .filter((i) => i && i.medicineName && Number(i.quantity) > 0)
+    .map((i) => ({
+      medicineName: String(i.medicineName).trim(),
+      category: i.category || 'tablet',
+      quantity: Number(i.quantity),
+      wholesalePrice: Number(i.wholesalePrice || 5),
+      unitPrice: Number(i.unitPrice || Number(i.wholesalePrice || 5) * 1.25),
+      manufacturer: i.manufacturer || 'Jan Aushadhi Wholesale'
+    }));
+
+  const totalCost = Number(
+    normalizedItems.reduce((sum, i) => sum + i.quantity * i.wholesalePrice, 0).toFixed(2)
+  );
+
+  const order = {
+    _id: makeObjectId('65fa'),
+    pharmacy: String(pharmacy || '1'),
+    supplier: supplier || 'Punjab Jan Aushadhi & Medical Depot',
+    items: normalizedItems,
+    totalCost,
+    status: 'ordered',
+    notes: notes || '',
+    createdAt: new Date()
+  };
+  state.restockOrders.unshift(order);
+  return order;
+}
+
+function receiveRestockOrder(orderId) {
+  ensureShowcaseSeeded();
+  const order = state.restockOrders.find((o) => String(o._id) === String(orderId));
+  if (!order) return null;
+  if (order.status === 'received') return order;
+
+  order.status = 'received';
+  order.receivedAt = new Date();
+  const expiryDefault = new Date(Date.now() + 365 * 86400 * 1000);
+  order.items.forEach((item) => {
+    upsertStock({
+      pharmacy: order.pharmacy,
+      medicineName: item.medicineName,
+      category: item.category || 'tablet',
+      quantity: item.quantity,
+      unitPrice: item.unitPrice || Number((item.wholesalePrice * 1.25).toFixed(2)),
+      expiryDate: expiryDefault,
+      batchNumber: `RST-${String(Date.now()).slice(-4)}`,
+      manufacturer: item.manufacturer || 'Jan Aushadhi Wholesale',
+      minStockLevel: 20
+    });
+  });
+  return order;
+}
+
+function deleteStock(stockId) {
+  ensureShowcaseSeeded();
+  const idx = state.stocks.findIndex((s) => String(s._id) === String(stockId));
+  if (idx === -1) return false;
+  state.stocks.splice(idx, 1);
+  return true;
 }
 
 function updateStock(stockId, patch) {
@@ -822,6 +895,10 @@ module.exports = {
   getStockAndPharmacies,
   upsertStock,
   updateStock,
+  deleteStock,
+  listRestockOrders,
+  createRestockOrder,
+  receiveRestockOrder,
   listOrders,
   createOrder,
   updateOrderStatus

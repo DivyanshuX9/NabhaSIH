@@ -1,28 +1,18 @@
-import React, { useState, useEffect, Suspense } from 'react';
-import { Link } from 'react-router-dom';
+import React from 'react';
+import { Link, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { Navigation } from '../components/Navigation';
+import { NabhaLogo, RuralCareSvg } from '../components/NabhaLogo';
 import { Button } from '../components/ui/Button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../components/ui/Card';
-import { Skeleton } from '../components/ui/Skeleton';
-
 import { useAuth } from '../context/AuthContext';
-import { Heart, Stethoscope, Pill, Phone, Users, Clock, MapPin } from 'lucide-react';
+import { Stethoscope, Pill, Phone, Users, Clock, MapPin, ShieldCheck, Sparkles, ArrowRight } from 'lucide-react';
 import '../i18n';
 
 export default function HomePage() {
-  const { user } = useAuth();
+  const { user, guestLogin } = useAuth();
+  const navigate = useNavigate();
   const { t } = useTranslation();
-  const [loading, setLoading] = useState(true);
-  
-  useEffect(() => {
-    // Simulate loading time for smooth experience
-    const timer = setTimeout(() => {
-      setLoading(false);
-    }, 600);
-    
-    return () => clearTimeout(timer);
-  }, []);
 
   const features = [
     {
@@ -43,174 +33,162 @@ export default function HomePage() {
   ];
 
   const stats = [
-    { icon: Users, value: "500+", label: t('stats.patientsServed') },
-    { icon: Stethoscope, value: "25+", label: t('stats.doctorsAvailable') },
-    { icon: Pill, value: "15+", label: t('stats.partnerPharmacies') },
-    { icon: Clock, value: "24/7", label: t('stats.emergencySupport') },
+    { icon: Users, value: '500+', label: t('stats.patientsServed') },
+    { icon: Stethoscope, value: '25+', label: t('stats.doctorsAvailable') },
+    { icon: Pill, value: '15+', label: t('stats.partnerPharmacies') },
+    { icon: Clock, value: '24/7', label: t('stats.emergencySupport') },
   ];
 
   const getDashboardLink = () => {
-    if (!user) return "/login";
-
+    if (!user) return '/login';
     switch (user.role) {
-      case "patient":
-        return "/patient";
-      case "doctor":
-        return "/hospital-dashboard";
-      case "pharmacist":
-        return "/pharmacy-dashboard";
-      case "admin":
-        return "/admin";
+      case 'patient':
+        return '/patient';
+      case 'doctor':
+        return '/hospital-dashboard';
+      case 'pharmacist':
+        return '/pharmacy-dashboard';
+      case 'admin':
+        return '/admin';
       default:
-        return "/login";
+        return '/login';
     }
   };
 
-  const getWelcomeMessage = () => {
-    if (!user) return null;
-
-    return (
-      <div className="bg-primary/10 border border-primary/20 rounded-lg p-6 mb-8 max-w-4xl mx-auto">
-        <h3 className="text-lg font-semibold mb-2">{t('welcome', { name: user.name })}</h3>
-        <p className="text-muted-foreground mb-4">
-          {user.role === "patient" && t('userRoles.patient')}
-          {user.role === "doctor" && t('userRoles.doctor')}
-          {user.role === "pharmacist" && t('userRoles.pharmacist')}
-          {user.role === "admin" && t('userRoles.admin')}
-        </p>
-        <Button asChild>
-          <Link to={getDashboardLink()}>{t('buttons.goToDashboard')}</Link>
-        </Button>
-      </div>
-    );
+  const quickEnterShowcase = async (role) => {
+    const res = await guestLogin(role);
+    if (res.success) {
+      if (role === 'doctor') navigate('/hospital-dashboard');
+      else if (role === 'pharmacist') navigate('/pharmacy-dashboard');
+      else navigate('/patient');
+    }
   };
-
-  if (loading) {
-    return (
-      <div className="min-h-screen bg-background">
-        <Navigation />
-        <section className="relative py-20 px-4 sm:px-6 lg:px-8">
-          <div className="max-w-7xl mx-auto text-center">
-            <div className="mb-8">
-              <Skeleton variant="shimmer" className="h-24 w-24 mx-auto mb-4 rounded-full" />
-              <Skeleton variant="shimmer" className="h-12 w-96 mx-auto mb-6" />
-              <Skeleton variant="shimmer" className="h-6 w-[600px] mx-auto mb-8" />
-            </div>
-            <div className="flex flex-col sm:flex-row gap-4 justify-center mb-12">
-              <Skeleton className="h-14 w-48" />
-              <Skeleton className="h-14 w-48" />
-            </div>
-          </div>
-        </section>
-        <section className="py-20 px-4 sm:px-6 lg:px-8 bg-muted/30">
-          <div className="max-w-7xl mx-auto">
-            <Skeleton className="h-8 w-96 mx-auto mb-12" />
-            <div className="grid md:grid-cols-3 gap-8">
-              {Array.from({ length: 3 }).map((_, i) => (
-                <Card key={i}>
-                  <CardHeader className="text-center">
-                    <Skeleton className="h-12 w-12 mx-auto mb-4" />
-                    <Skeleton className="h-6 w-32 mx-auto" />
-                  </CardHeader>
-                  <CardContent>
-                    <Skeleton className="h-16 w-full" />
-                  </CardContent>
-                </Card>
-              ))}
-            </div>
-          </div>
-        </section>
-        <section className="py-20 px-4 sm:px-6 lg:px-8">
-          <div className="max-w-7xl mx-auto">
-            <Skeleton className="h-8 w-80 mx-auto mb-12" />
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-8">
-              {Array.from({ length: 4 }).map((_, i) => (
-                <div key={i} className="text-center">
-                  <Skeleton className="h-8 w-8 mx-auto mb-4" />
-                  <Skeleton className="h-8 w-16 mx-auto mb-2" />
-                  <Skeleton className="h-4 w-24 mx-auto" />
-                </div>
-              ))}
-            </div>
-          </div>
-        </section>
-      </div>
-    );
-  }
 
   return (
     <div className="min-h-screen bg-background">
       <Navigation />
 
-      <section className="relative py-20 px-4 sm:px-6 lg:px-8">
-        <div className="max-w-7xl mx-auto text-center">
-          {getWelcomeMessage()}
+      <section className="relative overflow-hidden border-b border-border clinical-grid py-12 sm:py-16 px-4 sm:px-6 lg:px-8">
+        <div className="max-w-7xl mx-auto">
+          {user && (
+            <div className="bg-secondary/80 border border-primary/25 rounded-xl p-5 mb-8 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+              <div>
+                <h3 className="text-base font-semibold text-foreground">{t('welcome', { name: user.name })}</h3>
+                <p className="text-sm text-muted-foreground">
+                  {user.role === 'patient' && t('userRoles.patient')}
+                  {user.role === 'doctor' && t('userRoles.doctor')}
+                  {user.role === 'pharmacist' && t('userRoles.pharmacist')}
+                  {user.role === 'admin' && t('userRoles.admin')}
+                </p>
+              </div>
+              <Button asChild className="shrink-0">
+                <Link to={getDashboardLink()}>
+                  {t('buttons.goToDashboard')}
+                  <ArrowRight className="ml-2 h-4 w-4" />
+                </Link>
+              </Button>
+            </div>
+          )}
 
-          <div className="mb-8">
-            <img 
-              src="/nabha_logo.png" 
-              className="h-24 w-auto mx-auto mb-4" 
-              alt="Nabha Health Logo"
-            />
-            <h1 className="text-4xl md:text-6xl font-bold mb-6">{t('hero.title')}</h1>
-            <p className="text-xl text-muted-foreground max-w-3xl mx-auto mb-8">
-              {t('hero.subtitle')}
-            </p>
-          </div>
+          <div className="grid lg:grid-cols-12 gap-10 items-center">
+            <div className="lg:col-span-6 space-y-6">
+              <div className="inline-flex items-center gap-2 rounded-full border border-primary/25 bg-secondary px-3 py-1 text-xs font-semibold text-secondary-foreground">
+                <Sparkles className="h-3.5 w-3.5 text-primary" />
+                LangChain + Groq + Cloudflare Vectorize (81 Clinical Docs)
+              </div>
 
-          <div className="flex flex-col sm:flex-row gap-4 justify-center">
-            {user ? (
-              <>
-                <Button size="lg" className="text-lg px-8 py-6" asChild>
-                  <Link to={user.role === "patient" ? "/consultations" : getDashboardLink()}>
-                    <Stethoscope className="mr-2 h-5 w-5" />
-                    {user.role === "patient" ? t('buttons.bookConsultation') : t('buttons.goToDashboard')}
-                  </Link>
-                </Button>
-                {user.role === "patient" && (
-                  <Button size="lg" variant="outline" className="text-lg px-8 py-6" asChild>
-                    <Link to="/pharmacies">
-                      <Pill className="mr-2 h-5 w-5" />
-                      {t('buttons.findPharmacy')}
-                    </Link>
-                  </Button>
+              <h1 className="text-3xl sm:text-5xl font-bold tracking-tight text-foreground leading-tight">
+                {t('hero.title')}
+              </h1>
+              <p className="text-base sm:text-lg text-muted-foreground leading-relaxed">
+                {t('hero.subtitle')}
+              </p>
+
+              <div className="flex flex-wrap gap-3">
+                {user ? (
+                  <>
+                    <Button size="lg" asChild>
+                      <Link to={user.role === 'patient' ? '/consultations' : getDashboardLink()}>
+                        <Stethoscope className="mr-2 h-5 w-5" />
+                        {user.role === 'patient' ? t('buttons.bookConsultation') : t('buttons.goToDashboard')}
+                      </Link>
+                    </Button>
+                    {user.role === 'patient' && (
+                      <Button size="lg" variant="outline" asChild>
+                        <Link to="/pharmacies">
+                          <Pill className="mr-2 h-5 w-5" />
+                          {t('buttons.findPharmacy')}
+                        </Link>
+                      </Button>
+                    )}
+                  </>
+                ) : (
+                  <>
+                    <Button size="lg" asChild>
+                      <Link to="/login">
+                        <ShieldCheck className="mr-2 h-5 w-5" />
+                        1-Click Guest Showcase
+                      </Link>
+                    </Button>
+                    <Button size="lg" variant="outline" asChild>
+                      <Link to="/pharmacies">
+                        <Pill className="mr-2 h-5 w-5" />
+                        {t('buttons.browseServices')}
+                      </Link>
+                    </Button>
+                  </>
                 )}
-              </>
-            ) : (
-              <>
-                <Button size="lg" className="text-lg px-8 py-6" asChild>
-                  <Link to="/signup">
-                    <Stethoscope className="mr-2 h-5 w-5" />
-                    {t('buttons.getStarted')}
-                  </Link>
-                </Button>
-                <Button size="lg" variant="outline" className="text-lg px-8 py-6" asChild>
-                  <Link to="/consultations">
-                    <Pill className="mr-2 h-5 w-5" />
-                    {t('buttons.browseServices')}
-                  </Link>
-                </Button>
-              </>
-            )}
+              </div>
+
+              {!user && (
+                <div className="pt-2">
+                  <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-2">
+                    Instant Showcase Launch
+                  </p>
+                  <div className="flex flex-wrap gap-2">
+                    <Button size="sm" variant="secondary" onClick={() => quickEnterShowcase('patient')}>
+                      Patient Demo
+                    </Button>
+                    <Button size="sm" variant="secondary" onClick={() => quickEnterShowcase('doctor')}>
+                      Doctor Demo
+                    </Button>
+                    <Button size="sm" variant="secondary" onClick={() => quickEnterShowcase('pharmacist')}>
+                      Pharmacist Stock Demo
+                    </Button>
+                  </div>
+                </div>
+              )}
+            </div>
+
+            <div className="lg:col-span-6">
+              <div className="rounded-2xl bg-card/80 p-3 shadow-sm border border-border">
+                <RuralCareSvg />
+              </div>
+            </div>
           </div>
         </div>
       </section>
 
-      <section className="py-20 px-4 sm:px-6 lg:px-8 bg-muted/30">
+      <section className="py-16 px-4 sm:px-6 lg:px-8">
         <div className="max-w-7xl mx-auto">
-          <h2 className="text-3xl font-bold text-center mb-12">
-            {t('features.title')}
-          </h2>
+          <div className="text-center max-w-2xl mx-auto mb-10">
+            <h2 className="text-2xl sm:text-3xl font-bold mb-2">{t('features.title')}</h2>
+            <p className="text-sm text-muted-foreground">
+              Inline SVG UI + low-bandwidth REST routes built for reliable care across 2G/3G networks.
+            </p>
+          </div>
 
-          <div className="grid md:grid-cols-3 gap-8">
+          <div className="grid md:grid-cols-3 gap-6">
             {features.map((feature, index) => (
-              <Card key={index} className="text-center hover:shadow-lg transition-shadow">
+              <Card key={index} className="hover:border-primary/40 transition-colors">
                 <CardHeader>
-                  <feature.icon className="h-12 w-12 text-primary mx-auto mb-4" />
-                  <CardTitle className="text-xl">{feature.title}</CardTitle>
+                  <div className="h-11 w-11 rounded-lg bg-secondary text-primary flex items-center justify-center mb-3">
+                    <feature.icon className="h-6 w-6" />
+                  </div>
+                  <CardTitle className="text-lg">{feature.title}</CardTitle>
                 </CardHeader>
                 <CardContent>
-                  <CardDescription className="text-base">{feature.description}</CardDescription>
+                  <CardDescription className="text-sm leading-relaxed">{feature.description}</CardDescription>
                 </CardContent>
               </Card>
             ))}
@@ -218,50 +196,47 @@ export default function HomePage() {
         </div>
       </section>
 
-      <section className="py-20 px-4 sm:px-6 lg:px-8">
+      <section className="py-12 px-4 sm:px-6 lg:px-8 bg-card border-y border-border">
         <div className="max-w-7xl mx-auto">
-          <h2 className="text-3xl font-bold text-center mb-12">{t('stats.title')}</h2>
-
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-8">
+          <h2 className="text-2xl font-bold text-center mb-8">{t('stats.title')}</h2>
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-6">
             {stats.map((stat, index) => (
-              <div key={index} className="text-center">
-                <stat.icon className="h-8 w-8 text-primary mx-auto mb-4" />
-                <div className="text-3xl font-bold text-primary mb-2">{stat.value}</div>
-                <div className="text-muted-foreground">{stat.label}</div>
+              <div key={index} className="rounded-xl border border-border bg-background p-5 text-center">
+                <stat.icon className="h-6 w-6 text-primary mx-auto mb-2" />
+                <div className="text-2xl sm:text-3xl font-bold text-primary mb-1">{stat.value}</div>
+                <div className="text-xs sm:text-sm text-muted-foreground">{stat.label}</div>
               </div>
             ))}
           </div>
         </div>
       </section>
 
-      <section className="py-20 px-4 sm:px-6 lg:px-8 bg-primary text-primary-foreground">
-        <div className="max-w-4xl mx-auto text-center">
-          <h2 className="text-3xl font-bold mb-6">{t('cta.title')}</h2>
-          <p className="text-xl mb-8">
-            {t('cta.subtitle')}
-          </p>
-          <Button size="lg" variant="secondary" className="text-lg px-8 py-6" asChild>
-            <Link to={user ? getDashboardLink() : "/signup"}>
+      <section className="py-14 px-4 sm:px-6 lg:px-8 bg-primary text-primary-foreground">
+        <div className="max-w-4xl mx-auto text-center space-y-4">
+          <h2 className="text-2xl sm:text-3xl font-bold">{t('cta.title')}</h2>
+          <p className="text-base sm:text-lg opacity-90">{t('cta.subtitle')}</p>
+          <Button size="lg" variant="secondary" asChild>
+            <Link to={user ? getDashboardLink() : '/login'}>
               {user ? t('buttons.goToDashboard') : t('buttons.getStartedToday')}
             </Link>
           </Button>
         </div>
       </section>
 
-      <footer className="bg-card border-t border-border py-12 px-4 sm:px-6 lg:px-8">
+      <footer className="bg-card border-t border-border py-10 px-4 sm:px-6 lg:px-8">
         <div className="max-w-7xl mx-auto">
           <div className="grid md:grid-cols-4 gap-8">
             <div>
-              <div className="flex items-center gap-2 font-bold text-xl text-primary mb-4">
-                <img src="/nabha_logo.png" className="h-12 w-auto" alt="Nabha Health Logo"/>
+              <div className="flex items-center gap-2.5 font-bold text-lg text-foreground mb-3">
+                <NabhaLogo className="h-8 w-8" />
                 Nabha Health
               </div>
-              <p className="text-muted-foreground">{t('footer.tagline')}</p>
+              <p className="text-sm text-muted-foreground">{t('footer.tagline')}</p>
             </div>
 
             <div>
-              <h3 className="font-semibold mb-4">{t('footer.services')}</h3>
-              <ul className="space-y-2 text-muted-foreground">
+              <h3 className="font-semibold text-sm mb-3">{t('footer.services')}</h3>
+              <ul className="space-y-1.5 text-sm text-muted-foreground">
                 <li>{t('footer.onlineConsultations')}</li>
                 <li>{t('footer.medicineDelivery')}</li>
                 <li>{t('footer.emergencySupport')}</li>
@@ -270,12 +245,12 @@ export default function HomePage() {
             </div>
 
             <div>
-              <h3 className="font-semibold mb-4">{t('footer.contact')}</h3>
-              <ul className="space-y-2 text-muted-foreground">
-                <li className="flex items-center gap-2">
-                  <button 
+              <h3 className="font-semibold text-sm mb-3">{t('footer.contact')}</h3>
+              <ul className="space-y-1.5 text-sm text-muted-foreground">
+                <li>
+                  <button
                     onClick={() => window.open('https://maps.google.com/maps?q=Nabha,+Punjab,+India', '_blank')}
-                    className="flex items-center gap-2 hover:text-primary transition-colors cursor-pointer"
+                    className="flex items-center gap-2 hover:text-primary transition-colors"
                   >
                     <MapPin className="h-4 w-4" />
                     Nabha, Punjab
@@ -289,8 +264,8 @@ export default function HomePage() {
             </div>
 
             <div>
-              <h3 className="font-semibold mb-4">{t('footer.languages')}</h3>
-              <ul className="space-y-2 text-muted-foreground">
+              <h3 className="font-semibold text-sm mb-3">{t('footer.languages')}</h3>
+              <ul className="space-y-1.5 text-sm text-muted-foreground">
                 <li>English</li>
                 <li>हिंदी (Hindi)</li>
                 <li>ਪੰਜਾਬੀ (Punjabi)</li>
@@ -298,7 +273,7 @@ export default function HomePage() {
             </div>
           </div>
 
-          <div className="border-t border-border mt-8 pt-8 text-center text-muted-foreground">
+          <div className="border-t border-border mt-8 pt-6 text-center text-xs text-muted-foreground">
             <p>{t('footer.copyright')}</p>
           </div>
         </div>

@@ -5,7 +5,8 @@ import { Button } from './ui/Button';
 import { LanguageDropdown } from './LanguageDropdown';
 import { FloatingAlerts } from './FloatingAlerts';
 import { useAuth } from '../context/AuthContext';
-import { Heart, Menu, X, User, LogOut } from 'lucide-react';
+import { Menu, X, User, LogOut, Wifi } from 'lucide-react';
+import { NabhaLogo } from './NabhaLogo';
 
 export function Navigation() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -62,27 +63,37 @@ export function Navigation() {
   const navigationItems = getNavigationItems();
 
   return (
-    <nav className="bg-card border-b border-border sticky top-0 z-50">
+    <nav className="bg-card/95 backdrop-blur border-b border-border sticky top-0 z-50">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex justify-between items-center h-16">
-          <Link to="/" className="flex items-center gap-2 font-bold text-xl text-primary">
-            <img src="/nabha_logo.png" className="h-12 w-auto" alt="Nabha Health Logo"/>
-            <span>Nabha Health</span>
+          <Link to="/" className="flex items-center gap-2.5 font-bold text-lg text-primary">
+            <NabhaLogo className="h-9 w-9 shrink-0" />
+            <div className="leading-tight">
+              <span className="block tracking-tight text-foreground">Nabha Health</span>
+              <span className="hidden sm:inline-flex items-center gap-1 text-[10px] font-medium text-primary">
+                <Wifi className="h-2.5 w-2.5" /> Low-Data SVG UI
+              </span>
+            </div>
           </Link>
 
           <div className="flex-1 flex justify-center">
-            <div className="hidden md:flex items-center gap-6">
-              {navigationItems.map((item) => (
-                <Link
-                  key={item.href}
-                  to={item.href}
-                  className={`text-foreground hover:text-primary transition-colors font-medium ${
-                    location.pathname === item.href ? 'text-primary' : ''
-                  }`}
-                >
-                  {item.label}
-                </Link>
-              ))}
+            <div className="hidden md:flex items-center gap-1.5">
+              {navigationItems.map((item) => {
+                const active = location.pathname === item.href;
+                return (
+                  <Link
+                    key={item.href}
+                    to={item.href}
+                    className={`px-3 py-1.5 rounded-md text-sm font-medium transition-colors ${
+                      active
+                        ? 'bg-secondary text-secondary-foreground font-semibold'
+                        : 'text-foreground/80 hover:text-primary hover:bg-muted/70'
+                    }`}
+                  >
+                    {item.label}
+                  </Link>
+                );
+              })}
             </div>
           </div>
 
