@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Button } from './ui/Button';
 import { Card, CardContent, CardHeader, CardTitle } from './ui/Card';
 import { Badge } from './ui/Badge';
@@ -48,6 +49,7 @@ function StockStatusIcon({ availability }) {
 }
 
 export const PrescriptionUpload = ({ isOpen, onClose, pharmacyId = null }) => {
+  const { t } = useTranslation('pharmacies');
   const [file, setFile] = useState(null);
   const [manualText, setManualText] = useState('');
   const [loading, setLoading] = useState(false);
@@ -173,6 +175,13 @@ export const PrescriptionUpload = ({ isOpen, onClose, pharmacyId = null }) => {
     if (setIsCartOpen) setIsCartOpen(true);
   };
 
+  const translateAvailability = (status) => {
+    if (status === 'In Stock') return t('inStock');
+    if (status === 'Limited Stock') return t('limitedStock');
+    if (status === 'Out of Stock') return t('outOfStock');
+    return t('notAvailable');
+  };
+
   if (!isOpen) return null;
 
   return (
@@ -190,10 +199,10 @@ export const PrescriptionUpload = ({ isOpen, onClose, pharmacyId = null }) => {
         <CardHeader className="flex flex-row items-center justify-between border-b">
           <div>
             <CardTitle id="prescription-upload-title">
-              Upload Prescription &amp; Check Live Stock
+              {t('rxUpload.title')}
             </CardTitle>
             <p className="text-xs text-muted-foreground mt-1">
-              Upload a photo or paste prescription text for low-bandwidth stock &amp; substitute lookup
+              {t('rxUpload.subtitle')}
             </p>
           </div>
           <Button variant="ghost" size="sm" onClick={onClose} aria-label="Close modal">
@@ -213,22 +222,22 @@ export const PrescriptionUpload = ({ isOpen, onClose, pharmacyId = null }) => {
             <label htmlFor="prescription-upload" className="cursor-pointer block">
               <Upload className="mx-auto h-10 w-10 text-gray-400 mb-2" />
               <p className="text-sm font-medium text-gray-700">
-                {file ? `Selected: ${file.name}` : 'Click to upload prescription image (optional if pasting text)'}
+                {file ? t('rxUpload.selectedFile', { name: file.name }) : t('rxUpload.dropPrompt')}
               </p>
-              <p className="text-xs text-gray-500 mt-1">PNG, JPG up to 5MB</p>
+              <p className="text-xs text-gray-500 mt-1">{t('rxUpload.fileFormats')}</p>
             </label>
           </div>
 
           <div>
             <label htmlFor="prescription-text-fallback" className="block text-sm font-medium mb-1">
-              Or paste prescription text (low-bandwidth mode)
+              {t('rxUpload.pasteLabel')}
             </label>
             <Textarea
               id="prescription-text-fallback"
               rows={3}
               value={manualText}
               onChange={(e) => setManualText(e.target.value)}
-              placeholder="e.g., Tab Paracetamol 500mg BD x 5 days, Cap Amoxicillin 250mg TDS x 5 days"
+              placeholder={t('rxUpload.pastePlaceholder')}
             />
           </div>
 
@@ -239,7 +248,7 @@ export const PrescriptionUpload = ({ isOpen, onClose, pharmacyId = null }) => {
               className="flex-1"
             >
               {loading && <Loader2 className="h-4 w-4 animate-spin mr-2" />}
-              {loading ? 'Extracting & Checking Pharmacy Stock...' : 'Extract & Match Stock'}
+              {loading ? t('rxUpload.extracting') : t('rxUpload.extractBtn')}
             </Button>
           </div>
 
@@ -250,10 +259,10 @@ export const PrescriptionUpload = ({ isOpen, onClose, pharmacyId = null }) => {
           )}
 
           {extractedText && (
-            <section aria-label="Extracted Prescription Text" className="space-y-2">
+            <section aria-label={t('rxUpload.extractedTextTitle')} className="space-y-2">
               <h3 className="text-sm font-semibold flex items-center gap-1.5">
                 <FileText className="h-4 w-4" />
-                Extracted Text
+                {t('rxUpload.extractedTextTitle')}
               </h3>
               <pre className="p-3 rounded-lg text-xs bg-slate-50 border whitespace-pre-wrap max-h-28 overflow-y-auto">
                 {extractedText}
@@ -264,15 +273,15 @@ export const PrescriptionUpload = ({ isOpen, onClose, pharmacyId = null }) => {
           {summary && (
             <dl className="grid grid-cols-3 gap-2 p-3 rounded-lg bg-slate-50 border text-center text-xs">
               <div>
-                <dt className="text-muted-foreground">Extracted</dt>
+                <dt className="text-muted-foreground">{t('rxUpload.extractedStat')}</dt>
                 <dd className="text-sm font-bold">{summary.total_extracted ?? medicines.length}</dd>
               </div>
               <div>
-                <dt className="text-muted-foreground">In Stock</dt>
+                <dt className="text-muted-foreground">{t('rxUpload.inStockStat')}</dt>
                 <dd className="text-sm font-bold text-green-700">{summary.in_stock_count ?? orderableMedicines.length}</dd>
               </div>
               <div>
-                <dt className="text-muted-foreground">Est. Total</dt>
+                <dt className="text-muted-foreground">{t('rxUpload.estTotalStat')}</dt>
                 <dd className="text-sm font-bold">
                   ₹{Number(summary.estimated_total_inr || 0).toFixed(2)}
                 </dd>
@@ -281,15 +290,15 @@ export const PrescriptionUpload = ({ isOpen, onClose, pharmacyId = null }) => {
           )}
 
           {medicines.length > 0 && (
-            <section aria-label="Matched Medicines" className="space-y-3">
-              <h3 className="font-semibold text-sm">Matched Medicines &amp; Live Stock</h3>
+            <section aria-label={t('rxUpload.matchedTitle')} className="space-y-3">
+              <h3 className="font-semibold text-sm">{t('rxUpload.matchedTitle')}</h3>
               <div className="space-y-3">
                 {medicines.map((medicine, index) => {
                   const unitPrice = medicine.unitPrice ?? medicine.unit_price;
                   const priceLabel =
                     medicine.price_display ||
                     medicine.price ||
-                    (unitPrice != null ? `₹${Number(unitPrice).toFixed(2)}` : 'Unavailable');
+                    (unitPrice != null ? `₹${Number(unitPrice).toFixed(2)}` : t('unavailable'));
                   const pharmacyLabel = medicine.pharmacyName || medicine.pharmacy_name;
                   const canAdd = isOrderable(medicine);
                   const substitutes = Array.isArray(medicine.substitutes) ? medicine.substitutes : [];
@@ -305,34 +314,34 @@ export const PrescriptionUpload = ({ isOpen, onClose, pharmacyId = null }) => {
                             <StockStatusIcon availability={medicine.availability} />
                             <h4 className="font-semibold text-sm">{medicine.name}</h4>
                             <Badge variant="outline" className={getStockBadgeStyle(medicine.availability)}>
-                              {medicine.availability || 'Not Available'}
+                              {translateAvailability(medicine.availability)}
                             </Badge>
                           </div>
 
                           <dl className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
                             <div>
-                              <dt className="inline font-medium">Price: </dt>
+                              <dt className="inline font-medium">{t('rxUpload.price')}: </dt>
                               <dd className="inline">{priceLabel}</dd>
                             </div>
                             <div>
-                              <dt className="inline font-medium">Qty: </dt>
+                              <dt className="inline font-medium">{t('rxUpload.qty')}: </dt>
                               <dd className="inline">{medicine.quantity || 1}</dd>
                             </div>
                             {medicine.dosage && (
                               <div>
-                                <dt className="inline font-medium">Dosage: </dt>
+                                <dt className="inline font-medium">{t('rxUpload.dosage')}: </dt>
                                 <dd className="inline">{medicine.dosage}</dd>
                               </div>
                             )}
                             {medicine.frequency && (
                               <div>
-                                <dt className="inline font-medium">Freq: </dt>
+                                <dt className="inline font-medium">{t('rxUpload.freq')}: </dt>
                                 <dd className="inline">{medicine.frequency}</dd>
                               </div>
                             )}
                             {pharmacyLabel && (
                               <div>
-                                <dt className="inline font-medium">Pharmacy: </dt>
+                                <dt className="inline font-medium">{t('rxUpload.pharmacy')}: </dt>
                                 <dd className="inline text-slate-800">{pharmacyLabel}</dd>
                               </div>
                             )}
@@ -346,7 +355,7 @@ export const PrescriptionUpload = ({ isOpen, onClose, pharmacyId = null }) => {
                             onClick={() => addSingleMedicine(medicine)}
                           >
                             <ShoppingCart className="h-3.5 w-3.5 mr-1" />
-                            Add
+                            {t('add')}
                           </Button>
                         )}
                       </div>
@@ -354,7 +363,7 @@ export const PrescriptionUpload = ({ isOpen, onClose, pharmacyId = null }) => {
                       {substitutes.length > 0 && (
                         <div className="mt-2 pt-2 border-t bg-amber-50/60 rounded p-2 space-y-1.5">
                           <p className="text-xs font-semibold text-amber-900">
-                            Available Generic Substitutes:
+                            {t('rxUpload.substitutesTitle')}
                           </p>
                           {substitutes.map((sub, sIdx) => {
                             const subName = sub.medicine_name || sub.medicineName || sub.name;
@@ -389,7 +398,7 @@ export const PrescriptionUpload = ({ isOpen, onClose, pharmacyId = null }) => {
                                   className="h-7 text-xs"
                                   onClick={() => addSubstituteToCart(sub, medicine)}
                                 >
-                                  Add Substitute
+                                  {t('rxUpload.addSubstitute')}
                                 </Button>
                               </div>
                             );
@@ -404,11 +413,11 @@ export const PrescriptionUpload = ({ isOpen, onClose, pharmacyId = null }) => {
               {orderableMedicines.length > 0 ? (
                 <Button onClick={addAllToCart} className="w-full">
                   <ShoppingCart className="h-4 w-4 mr-2" />
-                  Add All Available to Cart ({orderableMedicines.length} items)
+                  {t('rxUpload.addAll', { count: orderableMedicines.length })}
                 </Button>
               ) : (
                 <p className="text-xs text-center text-muted-foreground p-2 bg-slate-50 rounded border">
-                  None of the exact items are currently in stock. Use an available generic substitute above or search pharmacies.
+                  {t('rxUpload.noneInStock')}
                 </p>
               )}
             </section>

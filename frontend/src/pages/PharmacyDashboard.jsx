@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useSocket } from '../hooks/useSocket';
 import { Navigation } from '../components/Navigation';
 import { Button } from '../components/ui/Button';
@@ -13,6 +14,7 @@ import {
 import api from '../lib/api';
 
 export default function PharmacyDashboard() {
+  const { t } = useTranslation('pharmacies');
   const [orders, setOrders] = useState([]);
   const [stock, setStock] = useState([]);
   const [stockSearch, setStockSearch] = useState('');
@@ -148,7 +150,7 @@ export default function PharmacyDashboard() {
       <div className="min-h-screen bg-background">
         <Navigation />
         <div className="flex items-center justify-center py-20">
-          <div className="text-center">Loading...</div>
+          <div className="text-center">{t('dashboard.loading')}</div>
         </div>
       </div>
     );
@@ -173,9 +175,9 @@ export default function PharmacyDashboard() {
         <div className="mb-8">
           <div className="flex items-center justify-between">
             <div>
-              <h1 className="text-3xl font-bold mb-2">Pharmacy Dashboard</h1>
+              <h1 className="text-3xl font-bold mb-2">{t('dashboard.title')}</h1>
               <p className="text-muted-foreground">
-                Manage medicine orders, inventory, and customer requests
+                {t('dashboard.subtitle')}
               </p>
             </div>
             <Button 
@@ -184,17 +186,17 @@ export default function PharmacyDashboard() {
               className="flex items-center gap-2"
             >
               <RefreshCw className="h-4 w-4" />
-              Refresh Data
+              {t('dashboard.refreshData')}
             </Button>
           </div>
         </div>
 
         <div className="grid md:grid-cols-4 gap-6 mb-8">
           {[
-            { title: "Pending Orders", value: pendingOrders.length.toString(), change: "+3", icon: ShoppingCart },
-            { title: "Stock Items", value: stock.length.toString(), change: "+8", icon: Package },
-            { title: "Today's Sales", value: `₹${calculateTodaysSales().toFixed(0)}`, change: "+15%", icon: TrendingUp },
-            { title: "Low Stock Alerts", value: lowStockItems.length.toString(), change: "-2", icon: AlertCircle },
+            { title: t('dashboard.pendingOrders'), value: pendingOrders.length.toString(), change: "+3", icon: ShoppingCart },
+            { title: t('dashboard.stockItems'), value: stock.length.toString(), change: "+8", icon: Package },
+            { title: t('dashboard.todaysSales'), value: `₹${calculateTodaysSales().toFixed(0)}`, change: "+15%", icon: TrendingUp },
+            { title: t('dashboard.lowStockAlerts'), value: lowStockItems.length.toString(), change: "-2", icon: AlertCircle },
           ].map((stat, index) => (
             <Card key={index}>
               <CardContent className="p-6">
@@ -202,7 +204,7 @@ export default function PharmacyDashboard() {
                   <div>
                     <p className="text-sm text-muted-foreground">{stat.title}</p>
                     <p className="text-2xl font-bold">{stat.value}</p>
-                    <p className="text-xs text-green-600">{stat.change} from yesterday</p>
+                    <p className="text-xs text-green-600">{stat.change} {t('dashboard.fromYesterday')}</p>
                   </div>
                   <stat.icon className="h-8 w-8 text-primary" />
                 </div>
@@ -213,10 +215,10 @@ export default function PharmacyDashboard() {
 
         <Tabs defaultValue="orders" className="space-y-6">
           <TabsList className="grid w-full grid-cols-4">
-            <TabsTrigger value="orders">Medicine Orders</TabsTrigger>
-            <TabsTrigger value="inventory">Inventory</TabsTrigger>
-            <TabsTrigger value="customers">Customers</TabsTrigger>
-            <TabsTrigger value="reports">Reports</TabsTrigger>
+            <TabsTrigger value="orders">{t('dashboard.tabOrders')}</TabsTrigger>
+            <TabsTrigger value="inventory">{t('dashboard.tabInventory')}</TabsTrigger>
+            <TabsTrigger value="customers">{t('dashboard.tabCustomers')}</TabsTrigger>
+            <TabsTrigger value="reports">{t('dashboard.tabReports')}</TabsTrigger>
           </TabsList>
 
           <TabsContent value="orders">
@@ -225,8 +227,8 @@ export default function PharmacyDashboard() {
                 <CardHeader>
                   <div className="flex items-center justify-between">
                     <div>
-                      <CardTitle>Pending Orders ({pendingOrders.length})</CardTitle>
-                      <CardDescription>New medicine orders waiting for acceptance</CardDescription>
+                      <CardTitle>{t('dashboard.pendingOrdersCount', { count: pendingOrders.length })}</CardTitle>
+                      <CardDescription>{t('dashboard.pendingOrdersDesc')}</CardDescription>
                     </div>
                     <div className="flex items-center gap-2">
                       <Button 
@@ -238,7 +240,7 @@ export default function PharmacyDashboard() {
                         <RefreshCw className="h-4 w-4" />
                       </Button>
                       <Badge variant="secondary" className="bg-orange-100 text-orange-800">
-                        {pendingOrders.length} pending
+                        {t('dashboard.pendingBadge', { count: pendingOrders.length })}
                       </Badge>
                     </div>
                   </div>
@@ -248,7 +250,7 @@ export default function PharmacyDashboard() {
                     {pendingOrders.length === 0 ? (
                       <div className="text-center py-8">
                         <ShoppingCart className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
-                        <p className="text-muted-foreground">No pending orders</p>
+                        <p className="text-muted-foreground">{t('dashboard.noPendingOrders')}</p>
                       </div>
                     ) : (
                       pendingOrders.map(order => (
@@ -257,6 +259,7 @@ export default function PharmacyDashboard() {
                           order={order} 
                           onAccept={() => acceptOrder(order._id)}
                           showAcceptButton={true}
+                          t={t}
                         />
                       ))
                     )}
@@ -268,8 +271,8 @@ export default function PharmacyDashboard() {
                 <CardHeader>
                   <div className="flex items-center justify-between">
                     <div>
-                      <CardTitle>My Orders ({acceptedOrders.length})</CardTitle>
-                      <CardDescription>Orders accepted and being processed</CardDescription>
+                      <CardTitle>{t('dashboard.myOrdersCount', { count: acceptedOrders.length })}</CardTitle>
+                      <CardDescription>{t('dashboard.myOrdersDesc')}</CardDescription>
                     </div>
                     <div className="flex items-center gap-2">
                       <Button 
@@ -281,7 +284,7 @@ export default function PharmacyDashboard() {
                         <RefreshCw className="h-4 w-4" />
                       </Button>
                       <Badge variant="secondary" className="bg-green-100 text-green-800">
-                        {acceptedOrders.length} active
+                        {t('dashboard.activeBadge', { count: acceptedOrders.length })}
                       </Badge>
                     </div>
                   </div>
@@ -291,7 +294,7 @@ export default function PharmacyDashboard() {
                     {acceptedOrders.length === 0 ? (
                       <div className="text-center py-8">
                         <CheckCircle className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
-                        <p className="text-muted-foreground">No active orders</p>
+                        <p className="text-muted-foreground">{t('dashboard.noActiveOrders')}</p>
                       </div>
                     ) : (
                       acceptedOrders.map(order => (
@@ -300,6 +303,7 @@ export default function PharmacyDashboard() {
                           order={order} 
                           showAcceptButton={false}
                           onStatusUpdate={updateOrderStatus}
+                          t={t}
                         />
                       ))
                     )}
@@ -316,14 +320,14 @@ export default function PharmacyDashboard() {
                   <CardHeader>
                     <div className="flex items-center justify-between">
                       <div>
-                        <CardTitle>Medicine Inventory</CardTitle>
-                        <CardDescription>Manage your medicine stock and pricing</CardDescription>
+                        <CardTitle>{t('dashboard.inventoryTitle')}</CardTitle>
+                        <CardDescription>{t('dashboard.inventoryDesc')}</CardDescription>
                       </div>
                       <div className="flex gap-2">
                         <div className="relative">
                           <Search className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
                           <Input
-                            placeholder="Search medicines..."
+                            placeholder={t('dashboard.searchMedicines')}
                             className="pl-10 w-64"
                             value={stockSearch}
                             onChange={(e) => setStockSearch(e.target.value)}
@@ -331,7 +335,7 @@ export default function PharmacyDashboard() {
                         </div>
                         <Button>
                           <Plus className="mr-2 h-4 w-4" />
-                          Add Medicine
+                          {t('dashboard.addMedicine')}
                         </Button>
                       </div>
                     </div>
@@ -353,25 +357,25 @@ export default function PharmacyDashboard() {
                                 variant={item.quantity > item.minStockLevel ? "secondary" : "destructive"}
                                 className={item.quantity > item.minStockLevel ? "bg-green-100 text-green-800" : ""}
                               >
-                                {item.quantity > item.minStockLevel ? "In Stock" : "Low Stock"}
+                                {item.quantity > item.minStockLevel ? t('inStock') : t('dashboard.lowStock')}
                               </Badge>
                             </div>
                           </div>
                           
                           <div className="grid grid-cols-3 gap-4 text-sm text-muted-foreground mb-3">
-                            <div>Quantity: {item.quantity}</div>
-                            <div>Batch: {item.batchNumber}</div>
-                            <div>Expiry: {new Date(item.expiryDate).toLocaleDateString()}</div>
+                            <div>{t('dashboard.quantity')}: {item.quantity}</div>
+                            <div>{t('dashboard.batch')}: {item.batchNumber}</div>
+                            <div>{t('dashboard.expiry')}: {new Date(item.expiryDate).toLocaleDateString()}</div>
                           </div>
                           
                           <div className="flex gap-2">
                             <Button size="sm" variant="outline">
                               <Edit className="mr-2 h-4 w-4" />
-                              Update Stock
+                              {t('dashboard.updateStock')}
                             </Button>
                             <Button size="sm" variant="outline">
                               <Eye className="mr-2 h-4 w-4" />
-                              View Details
+                              {t('dashboard.viewDetails')}
                             </Button>
                           </div>
                         </div>
@@ -384,22 +388,22 @@ export default function PharmacyDashboard() {
               <div>
                 <Card className="mb-6">
                   <CardHeader>
-                    <CardTitle className="text-destructive">Low Stock Alerts</CardTitle>
-                    <CardDescription>Items running low on stock</CardDescription>
+                    <CardTitle className="text-destructive">{t('dashboard.lowStockAlerts')}</CardTitle>
+                    <CardDescription>{t('dashboard.itemsRunningLow')}</CardDescription>
                   </CardHeader>
                   <CardContent>
                     <div className="space-y-3">
                       {lowStockItems.length === 0 ? (
-                        <p className="text-sm text-muted-foreground">All items well stocked</p>
+                        <p className="text-sm text-muted-foreground">{t('dashboard.allWellStocked')}</p>
                       ) : (
                         lowStockItems.map((item, index) => (
                           <div key={index} className="flex items-center justify-between p-3 border border-destructive/20 rounded-lg bg-destructive/5">
                             <div>
                               <p className="font-medium text-sm">{item.medicineName}</p>
-                              <p className="text-xs text-muted-foreground">Only {item.quantity} left</p>
+                              <p className="text-xs text-muted-foreground">{t('dashboard.onlyLeft', { count: item.quantity })}</p>
                             </div>
                             <Button size="sm" variant="destructive">
-                              Reorder
+                              {t('dashboard.reorder')}
                             </Button>
                           </div>
                         ))
@@ -410,20 +414,20 @@ export default function PharmacyDashboard() {
 
                 <Card>
                   <CardHeader>
-                    <CardTitle>Quick Actions</CardTitle>
+                    <CardTitle>{t('dashboard.quickActions')}</CardTitle>
                   </CardHeader>
                   <CardContent className="space-y-3">
                     <Button className="w-full" variant="outline">
                       <Package className="mr-2 h-4 w-4" />
-                      Bulk Stock Update
+                      {t('dashboard.bulkStockUpdate')}
                     </Button>
                     <Button className="w-full" variant="outline">
                       <AlertCircle className="mr-2 h-4 w-4" />
-                      Expiry Alerts
+                      {t('dashboard.expiryAlerts')}
                     </Button>
                     <Button className="w-full" variant="outline">
                       <TrendingUp className="mr-2 h-4 w-4" />
-                      Sales Report
+                      {t('dashboard.salesReport')}
                     </Button>
                   </CardContent>
                 </Card>
@@ -434,13 +438,13 @@ export default function PharmacyDashboard() {
           <TabsContent value="customers">
             <Card>
               <CardHeader>
-                <CardTitle>Customer Management</CardTitle>
-                <CardDescription>View customer orders and prescription history</CardDescription>
+                <CardTitle>{t('dashboard.customerManagement')}</CardTitle>
+                <CardDescription>{t('dashboard.customerDesc')}</CardDescription>
               </CardHeader>
               <CardContent>
                 <div className="text-center py-8">
                   <User className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
-                  <p className="text-muted-foreground">Customer management features coming soon</p>
+                  <p className="text-muted-foreground">{t('dashboard.customerComingSoon')}</p>
                 </div>
               </CardContent>
             </Card>
@@ -449,13 +453,13 @@ export default function PharmacyDashboard() {
           <TabsContent value="reports">
             <Card>
               <CardHeader>
-                <CardTitle>Sales & Analytics</CardTitle>
-                <CardDescription>View sales reports and business analytics</CardDescription>
+                <CardTitle>{t('dashboard.salesAnalytics')}</CardTitle>
+                <CardDescription>{t('dashboard.salesDesc')}</CardDescription>
               </CardHeader>
               <CardContent>
                 <div className="text-center py-8">
                   <TrendingUp className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
-                  <p className="text-muted-foreground">Analytics dashboard coming soon</p>
+                  <p className="text-muted-foreground">{t('dashboard.analyticsComingSoon')}</p>
                 </div>
               </CardContent>
             </Card>
@@ -466,14 +470,14 @@ export default function PharmacyDashboard() {
   );
 }
 
-function OrderCard({ order, onAccept, showAcceptButton, onStatusUpdate }) {
+function OrderCard({ order, onAccept, showAcceptButton, onStatusUpdate, t }) {
   return (
     <div className="border border-border rounded-lg p-4">
       <div className="flex items-start justify-between mb-3">
         <div>
-          <h4 className="font-semibold">Order #{order._id?.slice(-6) || 'N/A'}</h4>
+          <h4 className="font-semibold">{t('dashboard.orderNumber', { id: order._id?.slice(-6) || 'N/A' })}</h4>
           <p className="text-sm text-muted-foreground">
-            {order.patientId?.name || 'Unknown Patient'}
+            {order.patientId?.name || t('dashboard.unknownPatient')}
           </p>
         </div>
         <Badge variant={order.status === 'pending' ? 'secondary' : 'default'}>
@@ -484,7 +488,7 @@ function OrderCard({ order, onAccept, showAcceptButton, onStatusUpdate }) {
       <div className="space-y-2 mb-4">
         <div className="flex items-center gap-2 text-sm text-muted-foreground">
           <MapPin className="h-4 w-4" />
-          <span>{order.deliveryAddress || 'Address not provided'}</span>
+          <span>{order.deliveryAddress || t('dashboard.addressNotProvided')}</span>
         </div>
         <div className="flex items-center gap-2 text-sm text-muted-foreground">
           <Clock className="h-4 w-4" />
@@ -495,31 +499,31 @@ function OrderCard({ order, onAccept, showAcceptButton, onStatusUpdate }) {
       <div className="space-y-2 mb-4">
         <h5 className="font-medium text-sm flex items-center gap-2">
           <Pill className="h-4 w-4" />
-          Medicines:
+          {t('dashboard.medicinesLabel')}
         </h5>
         {order.medicines?.map((medicine, index) => (
           <div key={index} className="text-sm bg-gray-50 p-2 rounded">
-            {medicine.name} - Qty: {medicine.quantity} - ₹{medicine.price}
+            {medicine.name} - {t('dashboard.qty')}: {medicine.quantity} - ₹{medicine.price}
           </div>
-        )) || <p className="text-sm text-muted-foreground">No medicines listed</p>}
+        )) || <p className="text-sm text-muted-foreground">{t('dashboard.noMedicinesListed')}</p>}
       </div>
 
       <div className="flex justify-between items-center pt-2 border-t">
-        <span className="font-semibold">Total: ₹{order.totalAmount || '0'}</span>
+        <span className="font-semibold">{t('dashboard.total')}: ₹{order.totalAmount || '0'}</span>
         <div className="flex gap-2">
           {showAcceptButton && (
             <Button onClick={onAccept} size="sm">
-              Accept Order
+              {t('dashboard.acceptOrder')}
             </Button>
           )}
           {!showAcceptButton && order.status === 'accepted' && (
             <Button onClick={() => onStatusUpdate && onStatusUpdate(order._id, 'delivered')} size="sm" variant="outline">
-              Mark Delivered
+              {t('dashboard.markDelivered')}
             </Button>
           )}
           <Button size="sm" variant="outline">
             <Phone className="mr-2 h-4 w-4" />
-            Call
+            {t('dashboard.call')}
           </Button>
         </div>
       </div>

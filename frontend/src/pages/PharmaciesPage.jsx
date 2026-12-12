@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Navigation } from '../components/Navigation';
 import { Button } from '../components/ui/Button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../components/ui/Card';
@@ -11,6 +12,7 @@ import { MapPin, Phone, Clock, Star, Search, Pill, ShoppingCart } from 'lucide-r
 import { pharmacyAPI } from '../lib/api';
 
 export default function PharmaciesPage() {
+  const { t } = useTranslation('pharmacies');
   const [selectedPharmacy, setSelectedPharmacy] = useState(null);
   const [pharmacies, setPharmacies] = useState([]);
   const [searchQuery, setSearchQuery] = useState('');
@@ -141,11 +143,18 @@ export default function PharmaciesPage() {
       <div className="min-h-screen bg-background">
         <Navigation />
         <div className="flex items-center justify-center py-20">
-          <div className="text-center">Loading pharmacies...</div>
+          <div className="text-center">{t('loadingPharmacies')}</div>
         </div>
       </div>
     );
   }
+
+  const translateAvailability = (status) => {
+    if (status === 'In Stock') return t('inStock');
+    if (status === 'Limited Stock') return t('limitedStock');
+    if (status === 'Out of Stock') return t('outOfStock');
+    return t('notAvailable');
+  };
 
   return (
     <div className="min-h-screen bg-background">
@@ -154,14 +163,14 @@ export default function PharmaciesPage() {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         <div className="mb-8 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
           <div>
-            <h1 className="text-3xl font-bold mb-2">Pharmacies</h1>
+            <h1 className="text-3xl font-bold mb-2">{t('title')}</h1>
             <p className="text-muted-foreground">
-              Find local pharmacies in Nabha and surrounding areas for medicine delivery
+              {t('subtitle')}
             </p>
           </div>
           <Button variant="outline" onClick={() => setIsCartOpen(true)}>
             <ShoppingCart className="mr-2 h-4 w-4" />
-            Cart ({getCartCount()})
+            {t('cart')} ({getCartCount()})
           </Button>
         </div>
 
@@ -170,7 +179,7 @@ export default function PharmaciesPage() {
             <div className="relative">
               <Search className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
               <Input
-                placeholder="Search medicines or pharmacy name..."
+                placeholder={t('searchPlaceholder')}
                 className="pl-10"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
@@ -180,12 +189,12 @@ export default function PharmaciesPage() {
 
           <Button className="w-full" onClick={() => setIsPrescriptionUploadOpen(true)}>
             <Pill className="mr-2 h-4 w-4" />
-            Upload Prescription
+            {t('uploadPrescription')}
           </Button>
           <Button variant="outline" className="w-full" asChild>
             <a href="tel:108">
               <Phone className="mr-2 h-4 w-4" />
-              Emergency Order (108)
+              {t('emergencyOrder')}
             </a>
           </Button>
         </div>
@@ -193,9 +202,9 @@ export default function PharmaciesPage() {
         <div className="grid lg:grid-cols-3 gap-8">
           <div className="lg:col-span-2">
             <div className="flex items-center justify-between mb-6">
-              <h2 className="text-2xl font-semibold">Local Pharmacies</h2>
+              <h2 className="text-2xl font-semibold">{t('localPharmacies')}</h2>
               <Badge variant="secondary" className="bg-green-100 text-green-800">
-                {filteredPharmacies.length} pharmacies available
+                {filteredPharmacies.length} {t('pharmaciesAvailable')}
               </Badge>
             </div>
 
@@ -204,7 +213,7 @@ export default function PharmaciesPage() {
                 <Card>
                   <CardContent className="text-center py-8">
                     <p className="text-muted-foreground">
-                      {searchQuery ? 'No pharmacies match your search.' : 'No pharmacies available'}
+                      {searchQuery ? t('noMatchingPharmacies') : t('noPharmacies')}
                     </p>
                   </CardContent>
                 </Card>
@@ -236,7 +245,7 @@ export default function PharmaciesPage() {
                                 <span className="font-medium">{pharmacy.rating || '4.5'}</span>
                               </div>
                               <Badge variant="secondary" className="bg-green-100 text-green-700">
-                                Open
+                                {pharmacy.isOpen24Hours ? t('open24x7') : t('open')}
                               </Badge>
                             </div>
                           </div>
@@ -267,7 +276,7 @@ export default function PharmaciesPage() {
                               }}
                             >
                               <Pill className="mr-2 h-4 w-4" />
-                              Order Medicines
+                              {t('orderMedicines')}
                             </Button>
                             {pharmacy.phone && (
                               <Button
@@ -279,7 +288,7 @@ export default function PharmaciesPage() {
                                 }}
                               >
                                 <Phone className="mr-2 h-4 w-4" />
-                                Call Now
+                                {t('callNow')}
                               </Button>
                             )}
                           </div>
@@ -295,18 +304,18 @@ export default function PharmaciesPage() {
           <div className="space-y-6">
             <Card>
               <CardHeader>
-                <CardTitle>Quick Medicine Order</CardTitle>
+                <CardTitle>{t('quickMedicineOrder')}</CardTitle>
                 <CardDescription>
                   {selectedPharmacy
-                    ? `Live stock for ${selectedPharmacy.name}`
-                    : 'Order common medicines with live stock status'}
+                    ? t('liveStockFor', { name: selectedPharmacy.name })
+                    : t('orderCommonMedicines')}
                 </CardDescription>
               </CardHeader>
               <CardContent className="space-y-4">
                 <div className="space-y-3">
                   {filteredMedicines.length === 0 ? (
                     <p className="text-sm text-muted-foreground text-center py-4">
-                      No medicines match your search.
+                      {t('noMatchingMedicines')}
                     </p>
                   ) : (
                     filteredMedicines.map((medicine) => (
@@ -316,8 +325,10 @@ export default function PharmaciesPage() {
                       >
                         <div className="flex-1">
                           <h4 className="font-medium text-sm">{medicine.name}</h4>
-                          <p className="text-xs text-muted-foreground">{medicine.price}</p>
-                          <p className="text-xs text-muted-foreground">Stock: {medicine.quantity}</p>
+                          <p className="text-xs text-muted-foreground">
+                            {medicine.unitPrice != null ? medicine.price : t('unavailable')}
+                          </p>
+                          <p className="text-xs text-muted-foreground">{t('stockLabel')}: {medicine.quantity}</p>
                         </div>
                         <div className="flex items-center gap-2">
                           <Badge
@@ -330,7 +341,7 @@ export default function PharmaciesPage() {
                                 : 'bg-red-100 text-red-800'
                             }
                           >
-                            {medicine.availability}
+                            {translateAvailability(medicine.availability)}
                           </Badge>
                           <Button
                             size="sm"
@@ -339,7 +350,7 @@ export default function PharmaciesPage() {
                             onClick={() => handleAddMedicine(medicine)}
                             disabled={medicine.availability === 'Out of Stock' || medicine.unitPrice == null}
                           >
-                            Add
+                            {t('add')}
                           </Button>
                         </div>
                       </div>
@@ -348,24 +359,24 @@ export default function PharmaciesPage() {
                 </div>
                 <Button className="w-full" onClick={() => setIsCartOpen(true)}>
                   <ShoppingCart className="mr-2 h-4 w-4" />
-                  View Cart ({getCartCount()})
+                  {t('viewCart')} ({getCartCount()})
                 </Button>
               </CardContent>
             </Card>
 
             <Card className="border-destructive/20 bg-destructive/5">
               <CardHeader>
-                <CardTitle className="text-destructive">Emergency Medicine</CardTitle>
-                <CardDescription>24/7 emergency medicine delivery</CardDescription>
+                <CardTitle className="text-destructive">{t('emergencyMedicine')}</CardTitle>
+                <CardDescription>{t('emergencyDelivery')}</CardDescription>
               </CardHeader>
               <CardContent>
                 <p className="text-sm text-muted-foreground mb-4">
-                  Need urgent medicines? Call our emergency hotline for immediate assistance.
+                  {t('emergencyDescription')}
                 </p>
                 <Button variant="destructive" className="w-full" asChild>
                   <a href="tel:108">
                     <Phone className="mr-2 h-4 w-4" />
-                    Call Emergency: 108
+                    {t('callEmergency')}
                   </a>
                 </Button>
               </CardContent>
