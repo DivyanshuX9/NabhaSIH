@@ -174,8 +174,8 @@ export default function PharmaciesPage() {
           </Button>
         </div>
 
-        <div className="grid md:grid-cols-4 gap-4 mb-8">
-          <div className="md:col-span-2">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 mb-6 sm:mb-8">
+          <div className="sm:col-span-2">
             <div className="relative">
               <Search className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
               <Input

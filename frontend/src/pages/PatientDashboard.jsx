@@ -242,9 +242,12 @@ export default function PatientDashboard() {
             </CardHeader>
             <CardContent className="space-y-2">
               <Button className="w-full" onClick={() => setChatbotOpen(true)}>
-                Start AI Triage Chat
+                Open AI Slide-Over
               </Button>
-              <Button variant="outline" className="w-full" onClick={() => setConsultationOpen(true)}>
+              <Button variant="outline" className="w-full" onClick={() => navigate('/ai-assistant')}>
+                Open Full-Page AI
+              </Button>
+              <Button variant="ghost" className="w-full" onClick={() => setConsultationOpen(true)}>
                 Consult Doctor Online
               </Button>
             </CardContent>

@@ -6,7 +6,7 @@ import { NabhaLogo, RuralCareSvg } from '../components/NabhaLogo';
 import { Button } from '../components/ui/Button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../components/ui/Card';
 import { useAuth } from '../context/AuthContext';
-import { Stethoscope, Pill, Phone, Users, Clock, MapPin, ShieldCheck, Sparkles, ArrowRight } from 'lucide-react';
+import { Stethoscope, Pill, Phone, Users, Clock, MapPin, ShieldCheck, Sparkles, ArrowRight, Bot } from 'lucide-react';
 import '../i18n';
 
 export default function HomePage() {
@@ -90,11 +90,11 @@ export default function HomePage() {
             </div>
           )}
 
-          <div className="grid lg:grid-cols-12 gap-10 items-center">
-            <div className="lg:col-span-6 space-y-6">
+          <div className="grid lg:grid-cols-12 gap-8 lg:gap-10 items-center">
+            <div className="lg:col-span-6 space-y-5">
               <div className="inline-flex items-center gap-2 rounded-full border border-primary/25 bg-secondary px-3 py-1 text-xs font-semibold text-secondary-foreground">
-                <Sparkles className="h-3.5 w-3.5 text-primary" />
-                LangChain + Groq + Cloudflare Vectorize (81 Clinical Docs)
+                <Sparkles className="h-3.5 w-3.5 text-primary shrink-0" />
+                24×7 Rural Primary Healthcare • Nabha, Punjab
               </div>
 
               <h1 className="text-3xl sm:text-5xl font-bold tracking-tight text-foreground leading-tight">
@@ -104,17 +104,23 @@ export default function HomePage() {
                 {t('hero.subtitle')}
               </p>
 
-              <div className="flex flex-wrap gap-3">
+              <div className="grid grid-cols-1 sm:flex sm:flex-wrap gap-3">
                 {user ? (
                   <>
-                    <Button size="lg" asChild>
+                    <Button size="lg" className="w-full sm:w-auto" asChild>
                       <Link to={user.role === 'patient' ? '/consultations' : getDashboardLink()}>
                         <Stethoscope className="mr-2 h-5 w-5" />
                         {user.role === 'patient' ? t('buttons.bookConsultation') : t('buttons.goToDashboard')}
                       </Link>
                     </Button>
+                    <Button size="lg" variant="outline" className="w-full sm:w-auto" asChild>
+                      <Link to="/ai-assistant">
+                        <Bot className="mr-2 h-5 w-5" />
+                        AI Health Assistant
+                      </Link>
+                    </Button>
                     {user.role === 'patient' && (
-                      <Button size="lg" variant="outline" asChild>
+                      <Button size="lg" variant="outline" className="w-full sm:w-auto" asChild>
                         <Link to="/pharmacies">
                           <Pill className="mr-2 h-5 w-5" />
                           {t('buttons.findPharmacy')}
@@ -124,16 +130,16 @@ export default function HomePage() {
                   </>
                 ) : (
                   <>
-                    <Button size="lg" asChild>
+                    <Button size="lg" className="w-full sm:w-auto" asChild>
                       <Link to="/login">
                         <ShieldCheck className="mr-2 h-5 w-5" />
                         1-Click Guest Showcase
                       </Link>
                     </Button>
-                    <Button size="lg" variant="outline" asChild>
-                      <Link to="/pharmacies">
-                        <Pill className="mr-2 h-5 w-5" />
-                        {t('buttons.browseServices')}
+                    <Button size="lg" variant="outline" className="w-full sm:w-auto" asChild>
+                      <Link to="/ai-assistant">
+                        <Bot className="mr-2 h-5 w-5" />
+                        AI Health Assistant
                       </Link>
                     </Button>
                   </>
@@ -141,19 +147,19 @@ export default function HomePage() {
               </div>
 
               {!user && (
-                <div className="pt-2">
+                <div className="pt-1">
                   <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-2">
                     Instant Showcase Launch
                   </p>
-                  <div className="flex flex-wrap gap-2">
-                    <Button size="sm" variant="secondary" onClick={() => quickEnterShowcase('patient')}>
+                  <div className="grid grid-cols-1 xs:grid-cols-3 sm:flex sm:flex-wrap gap-2">
+                    <Button size="sm" variant="secondary" className="w-full sm:w-auto" onClick={() => quickEnterShowcase('patient')}>
                       Patient Demo
                     </Button>
-                    <Button size="sm" variant="secondary" onClick={() => quickEnterShowcase('doctor')}>
+                    <Button size="sm" variant="secondary" className="w-full sm:w-auto" onClick={() => quickEnterShowcase('doctor')}>
                       Doctor Demo
                     </Button>
-                    <Button size="sm" variant="secondary" onClick={() => quickEnterShowcase('pharmacist')}>
-                      Pharmacist Stock Demo
+                    <Button size="sm" variant="secondary" className="w-full sm:w-auto" onClick={() => quickEnterShowcase('pharmacist')}>
+                      Pharmacist Demo
                     </Button>
                   </div>
                 </div>
@@ -161,7 +167,7 @@ export default function HomePage() {
             </div>
 
             <div className="lg:col-span-6">
-              <div className="rounded-2xl bg-card/80 p-3 shadow-sm border border-border">
+              <div className="rounded-2xl bg-card/80 p-2 sm:p-3 shadow-sm border border-border">
                 <RuralCareSvg />
               </div>
             </div>
@@ -169,12 +175,12 @@ export default function HomePage() {
         </div>
       </section>
 
-      <section className="py-16 px-4 sm:px-6 lg:px-8">
+      <section className="py-12 sm:py-16 px-4 sm:px-6 lg:px-8">
         <div className="max-w-7xl mx-auto">
-          <div className="text-center max-w-2xl mx-auto mb-10">
+          <div className="text-center max-w-2xl mx-auto mb-8 sm:mb-10">
             <h2 className="text-2xl sm:text-3xl font-bold mb-2">{t('features.title')}</h2>
             <p className="text-sm text-muted-foreground">
-              Inline SVG UI + low-bandwidth REST routes built for reliable care across 2G/3G networks.
+              Fast multilingual consultations, smart symptom checks, and live local pharmacy availability.
             </p>
           </div>
 

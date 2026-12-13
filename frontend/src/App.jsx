@@ -19,6 +19,7 @@ const HospitalDashboard = React.lazy(() => import('./pages/HospitalDashboard'));
 const PharmacyDashboard = React.lazy(() => import('./pages/PharmacyDashboard'));
 const AdminDashboard = React.lazy(() => import('./pages/AdminDashboard'));
 const DoctorConsultationsPage = React.lazy(() => import('./pages/DoctorConsultationsPage'));
+const AiAssistantPage = React.lazy(() => import('./pages/AiAssistantPage'));
 const VideoCall = React.lazy(() => import('./components/VideoCall'));
 
 
@@ -97,6 +98,7 @@ function App() {
                   path="/doctor-consultations"
                   element={<DoctorConsultationsPage />}
                 />
+                <Route path="/ai-assistant" element={<AiAssistantPage />} />
                 <Route path="/video-room/:roomId" element={<VideoCall />} />
                 <Route path="/pharmacy-dashboard" element={<PharmacyDashboard />} />
                 <Route path="/admin" element={<AdminDashboard />} />

@@ -376,7 +376,7 @@ export default function PharmacyDashboard() {
         </div>
 
         <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
-          <TabsList className="grid w-full grid-cols-4">
+          <TabsList className="flex w-full overflow-x-auto justify-start md:grid md:grid-cols-4">
             <TabsTrigger value="stocking">{t('dashboard.tabStocking')}</TabsTrigger>
             <TabsTrigger value="orders">{t('dashboard.tabOrders')}</TabsTrigger>
             <TabsTrigger value="customers">{t('dashboard.tabCustomers')}</TabsTrigger>

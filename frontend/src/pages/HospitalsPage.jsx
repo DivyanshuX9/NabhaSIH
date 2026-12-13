@@ -65,13 +65,17 @@ export default function HospitalsPage() {
             <CardDescription>Important emergency contact numbers</CardDescription>
           </CardHeader>
           <CardContent>
-            <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
               {emergencyServices.map((service, index) => (
-                <div key={index} className="text-center p-4 border border-destructive/20 rounded-lg">
-                  <h3 className="font-semibold text-destructive mb-1">{service.name}</h3>
-                  <p className="text-2xl font-bold text-destructive mb-2">{service.number}</p>
+                <a
+                  key={index}
+                  href={`tel:${service.number}`}
+                  className="text-center p-3 sm:p-4 border border-destructive/20 rounded-lg hover:bg-destructive/10 transition-colors block"
+                >
+                  <h3 className="font-semibold text-sm sm:text-base text-destructive mb-1">{service.name}</h3>
+                  <p className="text-xl sm:text-2xl font-bold text-destructive mb-1">{service.number}</p>
                   <p className="text-xs text-muted-foreground">{service.description}</p>
-                </div>
+                </a>
               ))}
             </div>
           </CardContent>
@@ -87,13 +91,13 @@ export default function HospitalsPage() {
 
           {hospitals.map((hospital) => (
             <Card key={hospital.id} className="hover:shadow-lg transition-shadow">
-              <CardContent className="p-6">
-                <div className="flex gap-6">
-                  <div className="w-32 h-32 rounded-lg bg-primary/10 flex items-center justify-center">
-                    <Building2 className="h-16 w-16 text-primary" />
+              <CardContent className="p-4 sm:p-6">
+                <div className="flex flex-col sm:flex-row gap-4 sm:gap-6">
+                  <div className="w-full sm:w-28 h-24 sm:h-28 rounded-lg bg-primary/10 flex items-center justify-center shrink-0">
+                    <Building2 className="h-12 w-12 sm:h-14 sm:w-14 text-primary" />
                   </div>
-                  <div className="flex-1">
-                    <div className="flex items-start justify-between mb-4">
+                  <div className="flex-1 min-w-0">
+                    <div className="flex flex-wrap items-start justify-between gap-2 mb-4">
                       <div>
                         <h3 className="text-2xl font-bold">{hospital.name}</h3>
                         <p className="text-muted-foreground">{hospital.type}</p>

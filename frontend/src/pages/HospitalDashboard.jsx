@@ -293,16 +293,16 @@ export default function HospitalDashboard() {
           </Button>
         </div>
 
-        <div className="grid md:grid-cols-4 gap-6 mb-8">
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-6 mb-6 sm:mb-8">
           {stats.map((stat, index) => (
             <Card key={index}>
-              <CardContent className="p-6">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <p className="text-sm text-muted-foreground">{stat.title}</p>
-                    <p className="text-2xl font-bold">{stat.value}</p>
+              <CardContent className="p-4 sm:p-6">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="min-w-0">
+                    <p className="text-xs sm:text-sm text-muted-foreground truncate">{stat.title}</p>
+                    <p className="text-xl sm:text-2xl font-bold">{stat.value}</p>
                   </div>
-                  <stat.icon className="h-8 w-8 text-primary" />
+                  <stat.icon className="h-6 w-6 sm:h-8 sm:w-8 text-primary shrink-0" />
                 </div>
               </CardContent>
             </Card>
@@ -310,7 +310,7 @@ export default function HospitalDashboard() {
         </div>
 
         <Tabs defaultValue="queue" className="space-y-6">
-          <TabsList className="grid w-full grid-cols-5">
+          <TabsList className="flex w-full overflow-x-auto justify-start lg:grid lg:grid-cols-5">
             <TabsTrigger value="queue">Patient Queue</TabsTrigger>
             <TabsTrigger value="video-call">Video Call</TabsTrigger>
             <TabsTrigger value="consultations">Consultations</TabsTrigger>

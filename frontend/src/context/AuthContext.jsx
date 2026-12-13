@@ -49,8 +49,14 @@ export const AuthProvider = ({ children }) => {
   const guestLogin = async (role) => {
     try {
       setIsLoading(true);
+      sessionStorage.removeItem('nabha_guest_ai_threads');
       const response = await authAPI.guestLogin(role);
-      const { token, user: guestUser, showcase } = response.data;
+      const { token, user: rawGuest, showcase } = response.data;
+      const guestUser = {
+        ...rawGuest,
+        isGuest: true,
+        sessionNonce: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+      };
 
       localStorage.setItem('token', token);
       localStorage.setItem('user', JSON.stringify(guestUser));
@@ -103,6 +109,7 @@ export const AuthProvider = ({ children }) => {
   const logout = () => {
     localStorage.removeItem('token');
     localStorage.removeItem('user');
+    sessionStorage.removeItem('nabha_guest_ai_threads');
     setUser(null);
   };
 
