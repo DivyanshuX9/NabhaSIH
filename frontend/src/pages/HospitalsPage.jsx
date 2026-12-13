@@ -3,7 +3,7 @@ import { Navigation } from '../components/Navigation';
 import { Button } from '../components/ui/Button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../components/ui/Card';
 import { Badge } from '../components/ui/Badge';
-import { MapPin, Phone, Ambulance, Building2, Star } from 'lucide-react';
+import { MapPin, Phone, Stethoscope, Ambulance, Building2, Star } from 'lucide-react';
 
 export default function HospitalsPage() {
   const hospitals = [
